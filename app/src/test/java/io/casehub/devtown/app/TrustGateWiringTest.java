@@ -39,7 +39,8 @@ class TrustGateWiringTest {
             /*decisionCount*/ 1, /*overturnedCount*/ 0,
             /*alpha*/ 1.15, /*beta*/ 5.85,
             /*attestationPositive*/ 0, /*attestationNegative*/ 0,
-            Instant.now());
+            Instant.now(),
+            null, null, null);
     }
 
     @Test

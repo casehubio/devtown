@@ -180,37 +180,47 @@ public class DevModeDataSeeder {
         for (Cap c : capabilities) {
             trustRepo.upsert(actorId, ScoreType.CAPABILITY, c.capability, null,
                 ActorType.AGENT, c.score, totalDecisions, c.negative,
-                1.0, 1.0, c.positive, c.negative, now);
+                1.0, 1.0, c.positive, c.negative, now,
+            null, null, null);
             globalScore = Math.max(globalScore, c.score);
         }
         trustRepo.upsert(actorId, ScoreType.GLOBAL, null, null,
             ActorType.AGENT, globalScore, totalDecisions, 0,
-            1.0, 1.0, totalDecisions, 0, now);
+            1.0, 1.0, totalDecisions, 0, now,
+            null, null, null);
     }
 
     private void seedAgentDimensions(String actorId, Instant now, int decisions,
                                      double thoroughness, double precision, double calibration, double responsiveness) {
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ReviewerTrustDimension.REVIEW_THOROUGHNESS,
-            ActorType.AGENT, thoroughness, decisions, 0, 1.0, 1.0, decisions, 0, now);
+            ActorType.AGENT, thoroughness, decisions, 0, 1.0, 1.0, decisions, 0, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ReviewerTrustDimension.PRECISION,
-            ActorType.AGENT, precision, decisions, 0, 1.0, 1.0, decisions, 0, now);
+            ActorType.AGENT, precision, decisions, 0, 1.0, 1.0, decisions, 0, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ReviewerTrustDimension.SCOPE_CALIBRATION,
-            ActorType.AGENT, calibration, decisions, 0, 1.0, 1.0, decisions, 0, now);
+            ActorType.AGENT, calibration, decisions, 0, 1.0, 1.0, decisions, 0, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ReviewerTrustDimension.RESPONSIVENESS,
-            ActorType.AGENT, responsiveness, decisions, 0, 1.0, 1.0, decisions, 0, now);
+            ActorType.AGENT, responsiveness, decisions, 0, 1.0, 1.0, decisions, 0, now,
+            null, null, null);
     }
 
     private void seedContributor(String actorId, Instant now, double globalScore, int observations,
                                  int overturned, double mergeRate, double firstAttemptQuality) {
         trustRepo.upsert(actorId, ScoreType.GLOBAL, null, null,
             ActorType.HUMAN, globalScore, observations, overturned,
-            1.0, 1.0, observations - overturned, overturned, now);
+            1.0, 1.0, observations - overturned, overturned, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.CAPABILITY, ContributorTrustCapability.PR_CONTRIBUTION, null,
             ActorType.HUMAN, globalScore, observations, overturned,
-            1.0, 1.0, observations - overturned, overturned, now);
+            1.0, 1.0, observations - overturned, overturned, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ContributorTrustDimension.MERGE_RATE,
-            ActorType.HUMAN, mergeRate, observations, 0, 1.0, 1.0, observations, 0, now);
+            ActorType.HUMAN, mergeRate, observations, 0, 1.0, 1.0, observations, 0, now,
+            null, null, null);
         trustRepo.upsert(actorId, ScoreType.DIMENSION, null, ContributorTrustDimension.FIRST_ATTEMPT_QUALITY,
-            ActorType.HUMAN, firstAttemptQuality, observations, 0, 1.0, 1.0, observations, 0, now);
+            ActorType.HUMAN, firstAttemptQuality, observations, 0, 1.0, 1.0, observations, 0, now,
+            null, null, null);
     }
 }

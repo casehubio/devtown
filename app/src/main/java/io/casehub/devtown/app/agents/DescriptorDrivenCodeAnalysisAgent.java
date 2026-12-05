@@ -46,7 +46,11 @@ public class DescriptorDrivenCodeAnalysisAgent extends LlmAgentBase implements C
         var result = invokeWithRetry(config, MAX_RETRIES, CodeAnalysisResult.class);
 
         if (result instanceof InvocationResult.Success<?> s) {
-            return (CodeAnalysisResult) s.value();
+            var parsed = (CodeAnalysisResult) s.value();
+            if (parsed.scope() == null) {
+                return conservativeDefault();
+            }
+            return parsed;
         }
         return conservativeDefault();
     }

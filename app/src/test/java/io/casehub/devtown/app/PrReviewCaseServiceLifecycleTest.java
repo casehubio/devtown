@@ -41,7 +41,7 @@ class PrReviewCaseServiceLifecycleTest {
         var principal = mock(io.casehub.platform.api.identity.CurrentPrincipal.class);
         when(principal.tenancyId()).thenReturn("test-tenant");
 
-        var planItemStore = mock(io.casehub.engine.common.spi.PlanItemStore.class);
+        var planItemStore = mock(io.casehub.engine.common.spi.PlanModelStore.class);
         when(planItemStore.findByCaseId(any(), any())).thenReturn(List.of());
 
         service                       = new PrReviewCaseService();

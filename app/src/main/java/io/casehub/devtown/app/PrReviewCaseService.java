@@ -15,7 +15,7 @@ import io.casehub.devtown.review.PrPayload;
 import io.casehub.devtown.domain.ReviewDomain;
 import io.casehub.devtown.review.PrReviewApplicationService;
 import io.casehub.engine.common.internal.model.PlanItemRecord;
-import io.casehub.engine.common.spi.PlanItemStore;
+import io.casehub.engine.common.spi.PlanModelStore;
 import io.casehub.devtown.review.PrReviewOutcome;
 import io.casehub.devtown.review.SupersedeResult;
 import io.casehub.platform.api.identity.CurrentPrincipal;
@@ -64,7 +64,7 @@ public class PrReviewCaseService implements PrReviewApplicationService {
     @Inject
     CiStatusClient ciStatusClient;
     @Inject
-    PlanItemStore planItemStore;
+    PlanModelStore planItemStore;
 
 
     @Inject

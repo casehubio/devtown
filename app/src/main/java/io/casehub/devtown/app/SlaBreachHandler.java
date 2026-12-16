@@ -1,7 +1,7 @@
 package io.casehub.devtown.app;
 
 import io.casehub.devtown.review.OutputMappingKeys;
-import io.casehub.engine.common.spi.PlanItemStore;
+import io.casehub.engine.common.spi.PlanModelStore;
 import io.casehub.work.api.BreachDecision;
 import io.casehub.work.runtime.event.SlaBreachEvent;
 import io.casehub.work.engine.CallerRef;
@@ -19,7 +19,7 @@ public class SlaBreachHandler {
     private static final Logger LOG = Logger.getLogger(SlaBreachHandler.class);
 
     @Inject PrReviewCaseHub caseHub;
-    @Inject PlanItemStore planItemStore;
+    @Inject PlanModelStore planItemStore;
 
     void onBreach(@Observes SlaBreachEvent event) {
         try {

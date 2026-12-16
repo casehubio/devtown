@@ -23,7 +23,7 @@ public class AgentPipelineTestProfile implements QuarkusTestProfile {
                           + "io.casehub.engine.actorstate.ActorStateResource,"
                           + "io.casehub.engine.actorstate.ReactiveActorStateResource,"
                           + "io.casehub.work.runtime.service.DeclarativeSlaBreachPolicy,"
-                          + "io.casehub.work.engine.JpaPlanItemStore,"
+                          + "io.casehub.persistence.jpa.JpaPlanModelStore,"
                           + "io.casehub.qhorus.runtime.ledger.QhorusLedgerEntryRepository,"
                           + "io.casehub.qhorus.runtime.message.RoutingBridge,"
                           + "io.casehub.qhorus.runtime.message.DefaultObligorTrustPolicy,"

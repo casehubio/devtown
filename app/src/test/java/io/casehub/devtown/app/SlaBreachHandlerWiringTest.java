@@ -2,7 +2,7 @@ package io.casehub.devtown.app;
 
 import io.casehub.engine.common.internal.model.PlanItemRecord;
 import io.casehub.engine.common.spi.CrossTenantCaseInstanceRepository;
-import io.casehub.engine.common.spi.PlanItemStore;
+import io.casehub.engine.common.spi.PlanModelStore;
 import io.casehub.platform.api.path.Path;
 import io.casehub.platform.api.preferences.MapPreferences;
 import io.casehub.work.api.BreachDecision;
@@ -34,7 +34,7 @@ class SlaBreachHandlerWiringTest {
     @Inject PrReviewCaseHub        caseHub;
     @Inject Event<SlaBreachEvent>  breachEvents;
     @Inject CrossTenantCaseInstanceRepository caseInstanceRepository;
-    @Inject PlanItemStore          planItemStore;
+    @Inject PlanModelStore          planItemStore;
 
     private static final Map<String, Object> MINIMAL_CTX = Map.of(
             "pr",                  Map.of("id", "wt1", "repo", "r", "linesChanged", 600,

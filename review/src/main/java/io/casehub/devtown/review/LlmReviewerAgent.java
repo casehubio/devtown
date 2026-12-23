@@ -2,7 +2,6 @@ package io.casehub.devtown.review;
 
 import io.casehub.agency.core.invoke.StructuredAgentInvoker.InvocationResult;
 import io.casehub.devtown.domain.ReviewFinding;
-import io.casehub.platform.agent.AgentSessionConfig;
 import org.jboss.logging.Logger;
 
 import java.util.ArrayList;
@@ -57,13 +56,9 @@ public abstract class LlmReviewerAgent extends LlmAgentBase implements ReviewerA
         }
 
         for (var batch : batches) {
-            var config = AgentSessionConfig.of(
-                    buildSystemPrompt(), buildUserPrompt(context.pr(), batch), INVOCATION_TIMEOUT);
-            if (modelRef != null) {
-                config = config.withModel(modelRef);
-            }
-
-            var result = invokeWithRetry(config, MAX_RETRIES, ReviewFindings.class);
+            var result = invokeWithRetry(
+                    buildSystemPrompt(), buildUserPrompt(context.pr(), batch),
+                    MAX_RETRIES, ReviewFindings.class);
 
             if (result instanceof InvocationResult.Success<?> s) {
                 anyBatchSucceeded = true;

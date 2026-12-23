@@ -1,16 +1,17 @@
 package io.casehub.devtown.review;
 
+import dev.langchain4j.model.chat.ChatModel;
 import io.casehub.eidos.api.AgentRegistry;
 
 public class DescriptorDrivenReviewerAgent extends LlmReviewerAgent {
 
-    private final dev.langchain4j.model.chat.ChatModel chatModel;
+    private final ChatModel chatModel;
     private final AgentRegistry                        registry;
     private final String                               agentId;
     private final String                               capabilityName;
 
     public DescriptorDrivenReviewerAgent(
-            dev.langchain4j.model.chat.ChatModel chatModel, AgentRegistry registry,
+            ChatModel chatModel, AgentRegistry registry,
             String agentId, String capabilityName) {
         this.chatModel      = chatModel;
         this.registry       = registry;
@@ -19,7 +20,7 @@ public class DescriptorDrivenReviewerAgent extends LlmReviewerAgent {
     }
 
     @Override
-    protected dev.langchain4j.model.chat.ChatModel chatModel() {return chatModel;}
+    protected ChatModel chatModel() {return chatModel;}
 
     @Override
     protected AgentRegistry agentRegistry() {return registry;}

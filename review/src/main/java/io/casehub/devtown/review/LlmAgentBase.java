@@ -4,18 +4,16 @@ import io.casehub.agency.core.invoke.StructuredAgentInvoker;
 import io.casehub.agency.core.invoke.StructuredAgentInvoker.InvocationResult;
 import io.casehub.eidos.api.AgentCapability;
 import io.casehub.eidos.api.AgentRegistry;
+import dev.langchain4j.model.chat.ChatModel;
 import org.jboss.logging.Logger;
-
-import java.time.Duration;
 
 public abstract class LlmAgentBase {
 
     private static final Logger log = Logger.getLogger(LlmAgentBase.class);
 
-    protected static final int      MAX_RETRIES        = 2;
-    protected static final Duration INVOCATION_TIMEOUT = Duration.ofMinutes(3);
+    protected static final int MAX_RETRIES = 2;
 
-    protected abstract dev.langchain4j.model.chat.ChatModel chatModel();
+    protected abstract ChatModel chatModel();
 
     protected abstract AgentRegistry agentRegistry();
 

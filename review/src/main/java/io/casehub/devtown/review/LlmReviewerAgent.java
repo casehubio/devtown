@@ -39,7 +39,6 @@ public abstract class LlmReviewerAgent extends LlmAgentBase implements ReviewerA
             return new ReviewerOutcome.Declined("no reviewable files");
         }
 
-        String              modelRef          = resolveModelRef();
         List<ReviewFinding> allFindings       = new ArrayList<>();
         List<String>        batchErrors       = new ArrayList<>();
         boolean             anyBatchSucceeded = false;

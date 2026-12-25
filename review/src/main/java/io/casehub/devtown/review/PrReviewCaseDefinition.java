@@ -29,7 +29,6 @@ import io.casehub.api.model.evaluator.LambdaExpressionEvaluator;
 import io.casehub.devtown.domain.AgentQualification;
 import io.casehub.devtown.domain.FailurePolicy;
 import io.casehub.devtown.domain.ReviewDomain;
-import io.casehub.devtown.review.approval.ApprovalGateConfig;
 import io.casehub.worker.api.Capability;
 
 import java.time.Duration;
@@ -215,7 +214,6 @@ public final class PrReviewCaseDefinition {
             }))
             .conflictResolverStrategy(DEEP_MERGE)
             .judgment(JudgmentTarget.builder()
-                .prompt("PR approval required — quorum policy applies")
                 .title("PR approval required")
                 .prompt("Review the pull request and approve or reject. Quorum-based: approval count must satisfy the configured agreement policy.")
                 .expiresIn(Duration.ofHours(24))

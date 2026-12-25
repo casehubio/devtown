@@ -6,18 +6,20 @@ import io.casehub.agency.perception.narrative.CbrRetrieval;
 import io.casehub.agency.perception.narrative.TrustAssessment;
 import io.casehub.agency.summarisation.EventStreamBus;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
+@jakarta.enterprise.context.ApplicationScoped
 public class RoutingExplanationService {
 
     private final Map<String, List<DecisionSignal>> signalsByCase = new ConcurrentHashMap<>();
 
+    @jakarta.inject.Inject
     public RoutingExplanationService(EventStreamBus<DecisionSignal> signalBus) {
         signalBus.subscribe(e -> true, event -> {
-            signalsByCase.computeIfAbsent(event.payload().caseId(), k -> new ArrayList<>())
+            signalsByCase.computeIfAbsent(event.payload().caseId(), k -> new CopyOnWriteArrayList<>())
                 .add(event.payload());
         });
     }

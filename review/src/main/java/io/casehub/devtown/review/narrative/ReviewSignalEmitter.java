@@ -9,10 +9,12 @@ import io.casehub.agency.summarisation.EventStreamBus;
 import java.time.Instant;
 import java.util.List;
 
+@jakarta.enterprise.context.ApplicationScoped
 public class ReviewSignalEmitter {
 
     private final EventStreamBus<DecisionSignal> signalBus;
 
+    @jakarta.inject.Inject
     public ReviewSignalEmitter(EventStreamBus<DecisionSignal> signalBus) {
         this.signalBus = signalBus;
     }

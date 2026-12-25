@@ -238,12 +238,6 @@ public class PrReviewCaseService implements PrReviewApplicationService {
 
         UUID caseId = active.get().caseId();
 
-        var reflexResult = reviewReflexService.tryDispatch(review.body(), review.contributorLogin());
-        if (reflexResult.isPresent()) {
-            reflexResult.get().forEach((key, value) -> caseHub.signal(caseId, key, value));
-            return LifecycleResult.UPDATED;
-        }
-
         if ("approved".equals(review.reviewState())) {
             caseHub.signal(caseId, "externalApprovals.github." + review.reviewId(),
                            java.time.Instant.now().toString());
@@ -260,6 +254,12 @@ public class PrReviewCaseService implements PrReviewApplicationService {
             Set<String> domains = resolveActivatedDomains(caseId);
             changesRequestedEvent.fire(new PrLifecycleEvent.ChangesRequested(
                     review.repo(), review.prNumber(), contributorId, caseId, domains));
+            return LifecycleResult.UPDATED;
+        }
+
+        var reflexResult = reviewReflexService.tryDispatch(review.body(), review.contributorLogin());
+        if (reflexResult.isPresent()) {
+            reflexResult.get().forEach((key, value) -> caseHub.signal(caseId, key, value));
             return LifecycleResult.UPDATED;
         }
 

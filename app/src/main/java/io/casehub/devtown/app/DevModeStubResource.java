@@ -51,7 +51,7 @@ public class DevModeStubResource {
         int prNumber = ((Number) body.get("prNumber")).intValue();
         String contributor = (String) body.getOrDefault("contributor", "unknown");
         var result = reviewService.signalReviewSubmitted(new PrReviewSubmission(
-                repo, prNumber, "approved", System.currentTimeMillis(), contributor, -1));
+                repo, prNumber, "approved", System.currentTimeMillis(), contributor, -1, null));
         return Map.of("action", "approved", "result", result.name(), "repo", repo, "prNumber", prNumber);
     }
 
@@ -64,7 +64,7 @@ public class DevModeStubResource {
         int prNumber = ((Number) body.get("prNumber")).intValue();
         String contributor = (String) body.getOrDefault("contributor", "unknown");
         var result = reviewService.signalReviewSubmitted(new PrReviewSubmission(
-                repo, prNumber, "changes_requested", System.currentTimeMillis(), contributor, -1));
+                repo, prNumber, "changes_requested", System.currentTimeMillis(), contributor, -1, null));
         return Map.of("action", "changes_requested", "result", result.name(), "repo", repo, "prNumber", prNumber);
     }
 

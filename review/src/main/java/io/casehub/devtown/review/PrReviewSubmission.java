@@ -6,5 +6,6 @@ public record PrReviewSubmission(
         String reviewState,
         long reviewId,
         String contributorLogin,
-        long contributorNumericId
+        long contributorNumericId,
+        String body
 ) {}

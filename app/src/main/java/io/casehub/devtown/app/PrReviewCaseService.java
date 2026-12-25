@@ -66,6 +66,9 @@ public class PrReviewCaseService implements PrReviewApplicationService {
     @Inject
     PlanModelStore planItemStore;
 
+    @Inject
+    io.casehub.devtown.review.reflex.ReviewReflexService reviewReflexService;
+
 
     @Inject
     PreferenceProvider preferenceProvider;
@@ -234,6 +237,12 @@ public class PrReviewCaseService implements PrReviewApplicationService {
         if (active.isEmpty()) {return LifecycleResult.NO_ACTIVE_CASE;}
 
         UUID caseId = active.get().caseId();
+
+        var reflexResult = reviewReflexService.tryDispatch(review.body(), review.contributorLogin());
+        if (reflexResult.isPresent()) {
+            reflexResult.get().forEach((key, value) -> caseHub.signal(caseId, key, value));
+            return LifecycleResult.UPDATED;
+        }
 
         if ("approved".equals(review.reviewState())) {
             caseHub.signal(caseId, "externalApprovals.github." + review.reviewId(),

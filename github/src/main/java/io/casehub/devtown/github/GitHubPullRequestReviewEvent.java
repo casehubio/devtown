@@ -10,7 +10,7 @@ public record GitHubPullRequestReviewEvent(
     Repository repository
 ) {
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Review(long id, String state, User user) {}
+    public record Review(long id, String state, String body, User user) {}
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PullRequest(int number, User user) {}
     @JsonIgnoreProperties(ignoreUnknown = true)

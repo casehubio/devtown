@@ -133,7 +133,8 @@ public class GitHubWebhookResource {
                 event.review().state(),
                 event.review().id(),
                 event.pull_request().user().login(),
-                event.pull_request().user().id()));
+                event.pull_request().user().id(),
+                event.review().body()));
         return ok(Map.of("status", "accepted", "action", lifecycleAction("review-submitted", result)));
     }
 

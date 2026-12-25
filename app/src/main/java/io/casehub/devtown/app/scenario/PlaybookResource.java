@@ -218,7 +218,7 @@ public class PlaybookResource {
 
     private Object approve(int prNumber, String reviewer) {
         var result = reviewService.signalReviewSubmitted(
-            new PrReviewSubmission("casehubio/webapp", prNumber, "approved", System.currentTimeMillis(), reviewer, -1));
+            new PrReviewSubmission("casehubio/webapp", prNumber, "approved", System.currentTimeMillis(), reviewer, -1, null));
         return Map.of("prNumber", prNumber, "result", result.name(), "reviewer", reviewer);
     }
 

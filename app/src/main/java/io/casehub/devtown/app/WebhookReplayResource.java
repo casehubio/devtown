@@ -58,7 +58,7 @@ public class WebhookReplayResource {
 
         var result = reviewService.signalReviewSubmitted(new PrReviewSubmission(
                 repo, prNumber, "approved", System.currentTimeMillis(),
-                user, userNumericId(user)));
+                user, userNumericId(user), null));
         return Map.of("status", "accepted", "preset", "review-approved",
                 "user", user, "prNumber", prNumber, "result", result.name());
     }
@@ -74,7 +74,7 @@ public class WebhookReplayResource {
 
         var result = reviewService.signalReviewSubmitted(new PrReviewSubmission(
                 repo, prNumber, "changes_requested", System.currentTimeMillis(),
-                user, userNumericId(user)));
+                user, userNumericId(user), null));
         return Map.of("status", "accepted", "preset", "review-changes-requested",
                 "user", user, "prNumber", prNumber, "result", result.name());
     }

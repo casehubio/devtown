@@ -7,7 +7,7 @@ import io.casehub.devtown.review.ReviewerAgentRegistry;
 import io.casehub.eidos.api.AgentMatch;
 import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentProvider;
+import dev.langchain4j.model.chat.ChatModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
@@ -18,7 +18,7 @@ import java.util.List;
 @ApplicationScoped
 public class DescriptorDrivenReviewerAgentProducer {
 
-    @Inject AgentProvider agentProvider;
+    @Inject ChatModel chatModel;
     @Inject AgentRegistry agentRegistry;
 
     @Produces
@@ -33,7 +33,7 @@ public class DescriptorDrivenReviewerAgentProducer {
             for (var capability : descriptor.capabilities()) {
                 if (ReviewDomain.FINDINGS_CAPABILITIES.contains(capability.name())) {
                     agents.add(new DescriptorDrivenReviewerAgent(
-                        agentProvider, agentRegistry,
+                        chatModel, agentRegistry,
                         descriptor.agentId(), capability.name()));
                 }
             }

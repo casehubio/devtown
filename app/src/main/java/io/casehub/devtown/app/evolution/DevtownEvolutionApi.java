@@ -4,8 +4,8 @@ import io.casehub.api.model.improvement.ImprovementConfig;
 import io.casehub.api.model.stigmergy.ConductorInboxEntry;
 import io.casehub.api.model.stigmergy.GatePolicy;
 import io.casehub.api.model.stigmergy.WatchPattern;
-import io.casehub.api.spi.improvement.EngineEvolutionApi;
-import io.casehub.api.view.DenyPatternView;
+import io.casehub.api.spi.improvement.EvolutionApi;
+import io.casehub.api.view.improvement.DenyPatternView;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -19,7 +19,7 @@ public class DevtownEvolutionApi {
             new ImprovementConfig(null, null, null, null, null);
 
     @Inject
-    EngineEvolutionApi           engineApi;
+    EvolutionApi           engineApi;
     @Inject
     DevtownEvolutionCaseResolver caseResolver;
     @Inject
@@ -91,7 +91,7 @@ public class DevtownEvolutionApi {
         engineApi.setGatePolicy(caseId, tenancyId, policy);
     }
 
-    public List<io.casehub.api.view.EvolutionStateSnapshot.ImprovementStreamView> getStreams(
+    public List<io.casehub.api.view.improvement.EvolutionStateSnapshot.ImprovementStreamView> getStreams(
             String tenancyId) {
         UUID caseId = caseResolver.resolve(tenancyId);
         return engineApi.getStreamProgress(caseId, tenancyId);

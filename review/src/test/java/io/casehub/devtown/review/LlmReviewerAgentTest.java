@@ -2,10 +2,11 @@ package io.casehub.devtown.review;
 
 import io.casehub.devtown.domain.ReviewFinding;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentEvent;
-import io.casehub.platform.agent.AgentProvider;
-import io.casehub.platform.agent.AgentSessionConfig;
-import io.smallrye.mutiny.Multi;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -74,19 +75,11 @@ class LlmReviewerAgentTest {
 
     @Test
     void returnsFailedWhenAllBatchesFail() {
-        AgentProvider failingProvider = new AgentProvider() {
-            @Override
-            public Multi<AgentEvent> invoke(AgentSessionConfig config) {
-                return Multi.createFrom().failure(new RuntimeException("API down"));
-            }
-
-            @Override
-            public io.casehub.platform.agent.AgentSession openSession(io.casehub.platform.agent.AgentSessionInit init) {
-                throw new UnsupportedOperationException();
-            }
+        ChatModel failingModel = request -> {
+            throw new RuntimeException("API down");
         };
 
-        var agent   = new TestLlmReviewerAgent(failingProvider);
+        var agent   = new TestLlmReviewerAgent(failingModel);
         var diff    = sampleDiff("src/A.java", "+ code");
         var context = new ReviewContext(samplePr(), diff);
 
@@ -105,20 +98,11 @@ class LlmReviewerAgentTest {
 
 
     private LlmReviewerAgent createTestAgent(String jsonResponse) {
-        AgentProvider mockProvider = new AgentProvider() {
-            @Override
-            public Multi<AgentEvent> invoke(AgentSessionConfig config) {
-                return Multi.createFrom().items(
-                        new AgentEvent.TextDelta(jsonResponse),
-                        new AgentEvent.InvocationComplete(0, 0, 0, 0, 0, null, 100L, 80L, null, 1, false, null, null));
-            }
-
-            @Override
-            public io.casehub.platform.agent.AgentSession openSession(io.casehub.platform.agent.AgentSessionInit init) {
-                throw new UnsupportedOperationException();
-            }
-        };
-        return new TestLlmReviewerAgent(mockProvider);
+        ChatModel mockModel = request -> ChatResponse.builder()
+                .aiMessage(AiMessage.from(jsonResponse))
+                .tokenUsage(new TokenUsage(100, 80))
+                .build();
+        return new TestLlmReviewerAgent(mockModel);
     }
 
     private PrDiff sampleDiff(String path, String patch) {
@@ -133,14 +117,14 @@ class LlmReviewerAgentTest {
     }
 
     static class TestLlmReviewerAgent extends LlmReviewerAgent {
-        private final AgentProvider provider;
+        private final ChatModel model;
 
-        TestLlmReviewerAgent(AgentProvider provider) {
-            this.provider = provider;
+        TestLlmReviewerAgent(ChatModel model) {
+            this.model = model;
         }
 
         @Override
-        protected AgentProvider agentProvider() {return provider;}
+        protected ChatModel chatModel() {return model;}
 
         @Override
         protected AgentRegistry agentRegistry() {return null;}

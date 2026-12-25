@@ -8,8 +8,7 @@ import io.casehub.devtown.review.LlmAgentBase;
 import io.casehub.devtown.review.PrDiff;
 import io.casehub.devtown.review.ReviewContext;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentProvider;
-import io.casehub.platform.agent.AgentSessionConfig;
+import dev.langchain4j.model.chat.ChatModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -19,10 +18,10 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class DescriptorDrivenCodeAnalysisAgent extends LlmAgentBase implements CodeAnalysisAgent {
 
-    @Inject AgentProvider agentProvider;
+    @Inject ChatModel chatModel;
     @Inject AgentRegistry agentRegistry;
 
-    @Override protected AgentProvider agentProvider() { return agentProvider; }
+    @Override protected ChatModel chatModel() { return chatModel; }
     @Override protected AgentRegistry agentRegistry() { return agentRegistry; }
     @Override public String capability() { return ReviewDomain.CODE_ANALYSIS; }
     @Override protected String agentId() { return "code-analyzer"; }
@@ -32,18 +31,13 @@ public class DescriptorDrivenCodeAnalysisAgent extends LlmAgentBase implements C
         if (context.diff() == null) {
             return conservativeDefault();
         }
-        String modelRef = resolveModelRef();
         String fileList = context.diff().files().stream()
             .map(PrDiff.FileDiff::path)
             .collect(Collectors.joining("\n  - ", "  - ", ""));
 
-        var config = AgentSessionConfig.of(
-            systemPromptBody(), buildUserPrompt(context, fileList), INVOCATION_TIMEOUT);
-        if (modelRef != null) {
-            config = config.withModel(modelRef);
-        }
-
-        var result = invokeWithRetry(config, MAX_RETRIES, CodeAnalysisResult.class);
+        var result = invokeWithRetry(
+            systemPromptBody(), buildUserPrompt(context, fileList),
+            MAX_RETRIES, CodeAnalysisResult.class);
 
         if (result instanceof InvocationResult.Success<?> s) {
             var parsed = (CodeAnalysisResult) s.value();

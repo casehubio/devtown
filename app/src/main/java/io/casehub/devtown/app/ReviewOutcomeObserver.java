@@ -1,7 +1,7 @@
 package io.casehub.devtown.app;
 
 import io.casehub.api.context.CaseContext;
-import io.casehub.api.model.TaskStatus;
+import io.casehub.api.model.coordination.TaskStatus;
 import io.casehub.engine.common.spi.event.PlanItemStateChangedEvent;
 import io.casehub.devtown.domain.memory.ReviewOutcome;
 import io.casehub.devtown.review.PrPayload;

@@ -1,7 +1,7 @@
 package io.casehub.devtown.app.evolution;
 
-import io.casehub.api.view.EvolutionStateSnapshot;
-import io.casehub.api.view.EvolutionStateSnapshot.ImprovementStreamView;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot.ImprovementStreamView;
 import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped

@@ -31,9 +31,9 @@ gates declarative, and review commands parseable.
 
 | Item | Platform capability | What it replaces | Effort |
 |------|---------------------|-----------------|--------|
+| **Reflex → playbook dispatch** | Platform `IntentNormaliser` → `ReflexEvaluator` → playbook runtime. Recognized commands bypass LLM entirely — pattern matching dispatches to YAML playbook steps. No LLM call on the happy path. | LLM-routed command handling | M |
 | Declarative approval gates | Agency `JudgmentProjection` — quorum-based, configurable M-of-N policy, ESCALATED outcome | Hand-rolled approval coordination | M |
 | Routing explanations | Agency `DecisionNarrativePipeline` L1 (heuristic, no LLM) — accumulate `DecisionSignal` records, format as text | No explanations today | M |
-| Review command parsing | Platform `IntentNormaliser` — define intent vocabulary (approve, merge, request-changes, escalate), register with band promotion | Ad-hoc command parsing | M |
 | Richer reviewer matching | Neocortex CBR typed features — `FeatureValue` sealed hierarchy, `TimeSeries` for commit frequency, `StructVal` for reviewer profiles, `CbrSimilarityScorer` weighted scoring | Basic `Map<String,Object>` CBR | M |
 | CBR feedback loop | Neocortex `recordOutcome(CbrOutcome)` — record whether CBR-suggested reviewers produced good review outcomes, EMA confidence adjustment | No feedback loop | S |
 

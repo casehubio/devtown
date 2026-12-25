@@ -5,7 +5,7 @@ import io.casehub.eidos.api.AgentDescriptor;
 import io.casehub.eidos.api.AgentMatch;
 import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentProvider;
+import dev.langchain4j.model.chat.ChatModel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -76,20 +76,20 @@ class LlmAgentBaseTest {
     }
 
     static class TestLlmAgent extends LlmAgentBase {
-        private final AgentProvider provider;
+        private final ChatModel chatModel;
         private final AgentRegistry registry;
         private final String agentId;
         private final String capability;
 
-        TestLlmAgent(AgentProvider provider, AgentRegistry registry,
+        TestLlmAgent(ChatModel chatModel, AgentRegistry registry,
                      String agentId, String capability) {
-            this.provider = provider;
+            this.chatModel = chatModel;
             this.registry = registry;
             this.agentId = agentId;
             this.capability = capability;
         }
 
-        @Override protected AgentProvider agentProvider() { return provider; }
+        @Override protected ChatModel chatModel() { return chatModel; }
         @Override protected AgentRegistry agentRegistry() { return registry; }
         @Override protected String agentId() { return agentId; }
         @Override public String capability() { return capability; }

@@ -6,10 +6,11 @@ import io.casehub.eidos.api.AgentDescriptor;
 import io.casehub.eidos.api.AgentMatch;
 import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentEvent;
-import io.casehub.platform.agent.AgentProvider;
-import io.casehub.platform.agent.AgentSessionConfig;
-import io.smallrye.mutiny.Multi;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,10 +45,10 @@ class DescriptorDrivenReviewerAgentIntegrationTest {
             .build();
 
         var registry = new StubRegistry(descriptor);
-        var provider = mockProvider(simulatedResponse);
+        var chatModel = mockChatModel(simulatedResponse);
 
         var agent = new DescriptorDrivenReviewerAgent(
-            provider, registry, "security-reviewer", "security-review");
+            chatModel, registry, "security-reviewer", "security-review");
 
         var diff = new PrDiff("org/repo", 1, "base", "head",
             List.of(new PrDiff.FileDiff("src/auth/TokenService.java", "modified",
@@ -78,10 +79,10 @@ class DescriptorDrivenReviewerAgentIntegrationTest {
             .build();
 
         var registry = new StubRegistry(descriptor);
-        var provider = mockProvider("{\"findings\": []}");
+        var chatModel = mockChatModel("{\"findings\": []}");
 
         var agent = new DescriptorDrivenReviewerAgent(
-            provider, registry, "style-reviewer", "style-review");
+            chatModel, registry, "style-reviewer", "style-review");
 
         var diff = new PrDiff("org/repo", 1, "base", "head",
             List.of(new PrDiff.FileDiff("src/Helper.java", "modified",
@@ -103,12 +104,12 @@ class DescriptorDrivenReviewerAgentIntegrationTest {
             "You are an architecture reviewer.");
 
         var registry = new MultiDescriptorRegistry(List.of(secDesc, archDesc));
-        var provider = mockProvider("{\"findings\": []}");
+        var chatModel = mockChatModel("{\"findings\": []}");
 
         var secAgent = new DescriptorDrivenReviewerAgent(
-            provider, registry, "security-reviewer", "security-review");
+            chatModel, registry, "security-reviewer", "security-review");
         var archAgent = new DescriptorDrivenReviewerAgent(
-            provider, registry, "architecture-reviewer", "architecture-review");
+            chatModel, registry, "architecture-reviewer", "architecture-review");
 
         var agents = ReviewerAgentRegistry.of(List.of(secAgent, archAgent));
 
@@ -133,20 +134,14 @@ class DescriptorDrivenReviewerAgentIntegrationTest {
             .build();
     }
 
-    private static AgentProvider mockProvider(String jsonResponse) {
-        return new AgentProvider() {
+    private static ChatModel mockChatModel(String jsonResponse) {
+        return new ChatModel() {
             @Override
-            public Multi<AgentEvent> invoke(AgentSessionConfig config) {
-                return Multi.createFrom().items(
-                    new AgentEvent.TextDelta(jsonResponse),
-                    new AgentEvent.InvocationComplete(
-                        0, 0, 0, 0, 0, null, 100L, 80L, null, 1, false, null, null));
-            }
-
-            @Override
-            public io.casehub.platform.agent.AgentSession openSession(
-                    io.casehub.platform.agent.AgentSessionInit init) {
-                throw new UnsupportedOperationException();
+            public ChatResponse doChat(ChatRequest request) {
+                return ChatResponse.builder()
+                        .aiMessage(AiMessage.from(jsonResponse))
+                        .tokenUsage(new TokenUsage(100, 80))
+                        .build();
             }
         };
     }

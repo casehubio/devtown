@@ -73,6 +73,12 @@
         <version>${project.version}</version>
       </dependency>
 
+      <dependency>
+        <groupId>io.casehub</groupId>
+        <artifactId>casehub-platform-intent-normaliser</artifactId>
+        <version>${casehub.version}</version>
+      </dependency>
+
       <!-- casehub-engine-work-adapter (WorkAdapterPlanItemEntity in Hibernate packages) -->
       <dependency>
         <groupId>io.casehub</groupId>

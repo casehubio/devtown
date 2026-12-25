@@ -75,8 +75,10 @@ class LlmReviewerAgentTest {
 
     @Test
     void returnsFailedWhenAllBatchesFail() {
-        ChatModel failingModel = request -> {
-            throw new RuntimeException("API down");
+        ChatModel failingModel = new ChatModel() {
+            @Override public ChatResponse doChat(ChatRequest request) {
+                throw new RuntimeException("API down");
+            }
         };
 
         var agent   = new TestLlmReviewerAgent(failingModel);
@@ -98,10 +100,14 @@ class LlmReviewerAgentTest {
 
 
     private LlmReviewerAgent createTestAgent(String jsonResponse) {
-        ChatModel mockModel = request -> ChatResponse.builder()
-                .aiMessage(AiMessage.from(jsonResponse))
-                .tokenUsage(new TokenUsage(100, 80))
-                .build();
+        ChatModel mockModel = new ChatModel() {
+            @Override public ChatResponse doChat(ChatRequest request) {
+                return ChatResponse.builder()
+                        .aiMessage(AiMessage.from(jsonResponse))
+                        .tokenUsage(new TokenUsage(100, 80))
+                        .build();
+            }
+        };
         return new TestLlmReviewerAgent(mockModel);
     }
 

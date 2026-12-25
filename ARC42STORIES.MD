@@ -52,7 +52,7 @@ Inherits defaults from the [CasHub Profile](../parent/docs/arc42stories-casehub-
 | Constraint | Value | Rationale |
 |---|---|---|
 | Java version | Java 21 (on Java 26 JVM) | Java 21 language features; JVM 26 for performance |
-| Framework | Quarkus 3.32.2 | Ecosystem-wide version lock; bump all projects together |
+| Framework | Quarkus 3.39.3 | Ecosystem-wide version lock; bump all projects together |
 | Native target | GraalVM 25 | Production native image target |
 | Build tool | Maven (not `./mvnw`) | Wrapper not configured; use system `mvn` |
 
@@ -68,7 +68,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 26) mvn clean install
 
 ### Dependencies
 
-All casehubio artifacts are `0.2-SNAPSHOT` resolved from GitHub Packages. The `casehub-parent` BOM owns version alignment. devtown may not commit to peer repo directories (`../ledger`, `../work`, etc.) — each has its own Claude session.
+All casehubio artifacts are `0.4-SNAPSHOT` resolved from GitHub Packages. The `casehub-parent` BOM owns version alignment. devtown may not commit to peer repo directories (`../ledger`, `../work`, etc.) — each has its own Claude session.
 
 ---
 
@@ -299,7 +299,7 @@ Production target:
   Flyway migrations: V1–V999 devtown domain; V2000+ ledger subclass join tables
 
 GitHub Packages:
-  All casehubio/* artifacts at 0.2-SNAPSHOT
+  All casehubio/* artifacts at 0.4-SNAPSHOT
   Resolved via: <url>https://maven.pkg.github.com/casehubio/*</url>
   CI authentication: server-id: github + GITHUB_TOKEN
 ```

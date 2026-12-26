@@ -1,15 +1,18 @@
 import { bind, restSource } from "@casehubio/pages-ui";
 import type { DataSetId } from "@casehubio/pages-data";
 import type { WsTriggerEvent } from "@casehubio/pages-ui";
+import { WsTriggerPool } from "@casehubio/pages-data/dist/datasource/sources/ws-trigger-pool.js";
+import { createPushTriggerPool } from "./push-trigger-pool.js";
 
-const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-const wsUrl = `${wsProto}//${location.host}/api/governance/events`;
+const pushPool = createPushTriggerPool(["governance:queue", "governance:commitments", "governance:sla", "reviews:*:status", "trust:*:score"]) as unknown as WsTriggerPool;
+const pushTriggerUrl = "push://trigger";
 
 function rest(id: string, url: string, opts?: {
   dataPath?: string;
   expression?: string;
   refreshTime?: string;
   triggerUrl?: string;
+  triggerPool?: WsTriggerPool;
   triggerFilter?: (event: WsTriggerEvent) => boolean;
 }) {
   const binding = bind(id, restSource(url, id as DataSetId, opts));
@@ -25,9 +28,10 @@ export function createDatasets(prefs: Record<string, string>) {
     rest("queue-status", "/api/devtown/governance/queue-status", {
       dataPath: "reviews",
       refreshTime: opRefresh,
-      triggerUrl: wsUrl,
+      triggerUrl: pushTriggerUrl,
+      triggerPool: pushPool,
       triggerFilter: (e: WsTriggerEvent) =>
-        e.topic === "case.state" || e.topic === "planitem.state" || e.topic === "workitem.lifecycle",
+        e.topic === "governance:queue" || (e.topic.startsWith("reviews:") && e.topic.endsWith(":status")),
     }),
     rest("problems", "/api/devtown/governance/problems?threshold_minutes=0", { dataPath: "items", refreshTime: opRefresh }),
     rest("merge-queue", "/api/devtown/governance/merge-queue", { dataPath: "queuedPrs", refreshTime: opRefresh }),
@@ -46,19 +50,23 @@ export function createDatasets(prefs: Record<string, string>) {
 
     rest("plan-items", "/api/v1/cases/#{row.caseId}/plan-items", {
       refreshTime: caseRefresh,
-      triggerUrl: wsUrl,
-      triggerFilter: (e: WsTriggerEvent) => e.topic === "planitem.state",
+      triggerUrl: pushTriggerUrl,
+      triggerPool: pushPool,
+      triggerFilter: (e: WsTriggerEvent) => e.topic === "governance:queue",
     }),
     rest("goal-status", "/api/v1/cases/#{row.caseId}/goals", {
       refreshTime: caseRefresh,
-      triggerUrl: wsUrl,
+      triggerUrl: pushTriggerUrl,
+      triggerPool: pushPool,
       triggerFilter: (e: WsTriggerEvent) =>
-        e.topic === "planitem.state" || e.topic === "context.update",
+        e.topic === "governance:queue" || (e.topic.startsWith("reviews:") && e.topic.endsWith(":status")),
     }),
     rest("case-context", "/api/v1/cases/#{row.caseId}/context", {
       refreshTime: caseRefresh,
-      triggerUrl: wsUrl,
-      triggerFilter: (e: WsTriggerEvent) => e.topic === "context.update",
+      triggerUrl: pushTriggerUrl,
+      triggerPool: pushPool,
+      triggerFilter: (e: WsTriggerEvent) =>
+        e.topic.startsWith("reviews:") && e.topic.endsWith(":status"),
     }),
   ];
 }

@@ -322,10 +322,12 @@ Implementation:
 - PR file list: cache per caseId, invalidate on force-push webhook
 - File content at SHA: cache indefinitely (immutable)
 
-**Frontend:** `<pages-document-diff>` mounted in intelligence-pane when viewing
-a file diff. The Review Workbench needs a file list panel (derived from the PR files
-endpoint) alongside the diff viewer. This is a new composition within the case-header
-nodeType or a dedicated `diff` nodeType added to `spine-node-strategy.ts`.
+**Frontend:** Add a `diff` nodeType to `spine-node-strategy.ts`. When a user views
+a case, the spine shows changed files as child nodes under the case. Clicking a file
+node emits `review:selected` with `nodeType: 'diff'` and `filePath` in the data.
+`intelligence-pane.ts` mounts `<pages-document-diff>` for `diff` nodeType, passing
+the file content from the endpoint. The file list is a spine concern (navigation),
+the diff is a detail pane concern (rendering).
 
 ### 4.7 Real-Time Updates — Push Protocol Wiring
 

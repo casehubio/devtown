@@ -3,7 +3,7 @@ package io.casehub.devtown.app;
 import io.casehub.devtown.domain.memory.ReviewOutcome;
 import io.casehub.devtown.review.ReviewCompletedEvent;
 import io.casehub.engine.common.spi.CrossTenantCaseInstanceRepository;
-import io.casehub.api.model.TaskStatus;
+import io.casehub.api.model.coordination.TaskStatus;
 import io.casehub.engine.common.spi.event.PlanItemStateChangedEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.event.Event;

@@ -2,9 +2,9 @@ package io.casehub.devtown.app.evolution;
 
 import io.casehub.api.model.improvement.ComplianceLevel;
 import io.casehub.api.model.stigmergy.CircuitBreakerState;
-import io.casehub.api.view.EvolutionStateSnapshot;
-import io.casehub.api.view.EvolutionStateSnapshot.ImprovementStreamView;
-import io.casehub.api.view.EvolutionStateSnapshot.StageProgress;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot.ImprovementStreamView;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot.StageProgress;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

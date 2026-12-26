@@ -3,8 +3,8 @@ package io.casehub.devtown.app.evolution;
 import io.casehub.api.model.improvement.ComplianceLevel;
 import io.casehub.api.model.stigmergy.CircuitBreakerState;
 import io.casehub.api.model.stigmergy.ConductorInboxEntry;
-import io.casehub.api.spi.improvement.EngineEvolutionApi;
-import io.casehub.api.view.EvolutionStateSnapshot;
+import io.casehub.api.spi.improvement.EvolutionApi;
+import io.casehub.api.view.improvement.EvolutionStateSnapshot;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 
 class DevtownEvolutionApiTest {
 
-  private EngineEvolutionApi engineApi;
+  private EvolutionApi engineApi;
   private DevtownEvolutionCaseResolver resolver;
   private DevtownEvolutionEnricher enricher;
   private DevtownEvolutionApi api;
@@ -32,7 +32,7 @@ class DevtownEvolutionApiTest {
 
   @BeforeEach
   void setUp() {
-    engineApi = Mockito.mock(EngineEvolutionApi.class);
+    engineApi = Mockito.mock(EvolutionApi.class);
     resolver = Mockito.mock(DevtownEvolutionCaseResolver.class);
     enricher = new DevtownEvolutionEnricher();
 

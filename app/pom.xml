@@ -156,6 +156,11 @@
       <groupId>io.casehub</groupId>
       <artifactId>casehub-platform-oidc</artifactId>
     </dependency>
+    <dependency>
+      <groupId>io.casehub</groupId>
+      <artifactId>casehub-pages-push-runtime</artifactId>
+      <version>${casehub.version}</version>
+    </dependency>
 
     <!-- Quarkus extensions -->
     <dependency>

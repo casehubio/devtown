@@ -3,19 +3,19 @@ package io.casehub.devtown.app.routing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.NullNode;
-import io.casehub.api.spi.routing.ImplementationCandidate;
-import io.casehub.api.spi.routing.ImplementationRoutingContext;
+import io.casehub.api.engine.routing.ImplementationCandidate;
+import io.casehub.api.engine.routing.ImplementationRoutingContext;
 import io.casehub.api.spi.routing.RoutingOutcome;
 import io.casehub.api.spi.routing.ExperiencePlanStep;
 import io.casehub.api.spi.routing.RetrievedExperience;
-import io.casehub.api.spi.routing.ImplementationSelection;
+import io.casehub.api.engine.routing.ImplementationSelection;
 import io.casehub.api.spi.routing.RoutingResult;
 import io.casehub.api.spi.routing.TrustRoutingPolicy;
 import io.casehub.api.spi.routing.TrustRoutingPolicyProvider;
 import io.casehub.devtown.domain.ReviewDomain;
 import io.casehub.ledger.api.spi.TrustScoreSource;
 import io.casehub.ledger.routing.TrustCandidateClassifier;
-import io.casehub.api.model.CognitiveDemand;
+import io.casehub.api.model.coordination.CognitiveDemand;
 import io.casehub.ledger.routing.TrustWeightedImplementationRoutingStrategy;
 import org.junit.jupiter.api.Test;
 

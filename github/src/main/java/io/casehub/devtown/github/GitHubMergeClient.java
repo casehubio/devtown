@@ -33,17 +33,17 @@ public class GitHubMergeClient implements MergeClient {
     }
 
     @Override
-    @RequiresConfirmation(summary = "Merge PR to protected branch")
+    @RequiresConfirmation(summary = "Merge PR to protected branch") // enforced programmatically below
     public MergeOutcome merge(String owner, String repo, int prNumber, String headSha) {
+        var descriptor = new OperationDescriptor(
+                "Merge PR #%d to %s/%s".formatted(prNumber, owner, repo),
+                Map.of("owner", owner, "repo", repo, "prNumber", String.valueOf(prNumber)));
+        var confirmResult = confirmationProvider.confirm(
+                currentPrincipal.actorId(), currentPrincipal.tenancyId(), descriptor);
+        if (confirmResult != ConfirmationResult.CONFIRMED) {
+            throw new ConfirmationRequiredException(descriptor, confirmResult);
+        }
         try {
-            var descriptor = new OperationDescriptor(
-                    "Merge PR #%d to %s/%s".formatted(prNumber, owner, repo),
-                    Map.of("owner", owner, "repo", repo, "prNumber", String.valueOf(prNumber)));
-            var result = confirmationProvider.confirm(
-                    currentPrincipal.actorId(), currentPrincipal.tenancyId(), descriptor);
-            if (result != ConfirmationResult.CONFIRMED) {
-                throw new ConfirmationRequiredException(descriptor, result);
-            }
             var body = Map.<String, Object>of(
                 "merge_method", mergeMethod,
                 "sha", headSha

@@ -81,17 +81,17 @@ public class GitHubBatchBranchClient implements BatchBranchClient {
     }
 
     @Override
-    @RequiresConfirmation(summary = "Delete branch in repository")
+    @RequiresConfirmation(summary = "Delete branch in repository") // enforced programmatically below
     public BranchDeleteOutcome deleteBatchBranch(String owner, String repo, String branchName) {
+        var descriptor = new OperationDescriptor(
+                "Delete branch %s in %s/%s".formatted(branchName, owner, repo),
+                Map.of("owner", owner, "repo", repo, "branchName", branchName));
+        var confirmResult = confirmationProvider.confirm(
+                currentPrincipal.actorId(), currentPrincipal.tenancyId(), descriptor);
+        if (confirmResult != ConfirmationResult.CONFIRMED) {
+            throw new ConfirmationRequiredException(descriptor, confirmResult);
+        }
         try {
-            var descriptor = new OperationDescriptor(
-                    "Delete branch %s in %s/%s".formatted(branchName, owner, repo),
-                    Map.of("owner", owner, "repo", repo, "branchName", branchName));
-            var result = confirmationProvider.confirm(
-                    currentPrincipal.actorId(), currentPrincipal.tenancyId(), descriptor);
-            if (result != ConfirmationResult.CONFIRMED) {
-                throw new ConfirmationRequiredException(descriptor, result);
-            }
             gitApi.deleteRef(owner, repo, "heads/" + branchName);
             return new BranchDeleteOutcome.Deleted(branchName);
         } catch (WebApplicationException e) {

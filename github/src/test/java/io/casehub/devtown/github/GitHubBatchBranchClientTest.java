@@ -3,6 +3,7 @@ package io.casehub.devtown.github;
 import io.casehub.devtown.domain.BatchBranchOutcome;
 import io.casehub.devtown.domain.BranchDeleteOutcome;
 import io.casehub.devtown.domain.PrRef;
+import io.casehub.platform.api.confirmation.ConfirmationRequiredException;
 import io.casehub.platform.api.confirmation.ConfirmationResult;
 import io.casehub.platform.api.confirmation.OperationConfirmationProvider;
 import io.casehub.platform.api.identity.CurrentPrincipal;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -228,6 +230,23 @@ class GitHubBatchBranchClientTest {
             var result = client.deleteBatchBranch("own", "repo", "my-branch");
             assertThat(result).isInstanceOf(BranchDeleteOutcome.Failure.class);
             assertThat(((BranchDeleteOutcome.Failure) result).reason()).contains("HTTP 500");
+        }
+
+        @Test
+        void confirmationDenied_throwsAndDoesNotCallApi() {
+            CurrentPrincipal principal = new CurrentPrincipal() {
+                @Override public String actorId() { return "test-actor"; }
+                @Override public Set<String> groups() { return Set.of(); }
+                @Override public String tenancyId() { return "test-tenant"; }
+                @Override public boolean isCrossTenantAdmin() { return false; }
+            };
+            var deniedClient = new GitHubBatchBranchClient(api,
+                    (a, t, o) -> ConfirmationResult.DENIED, principal);
+
+            assertThatThrownBy(() -> deniedClient.deleteBatchBranch("own", "repo", "my-branch"))
+                    .isInstanceOf(ConfirmationRequiredException.class);
+
+            verify(api, never()).deleteRef(anyString(), anyString(), anyString());
         }
     }
 }

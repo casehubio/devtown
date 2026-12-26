@@ -11,6 +11,8 @@ import io.casehub.work.runtime.service.WorkItemService;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.jboss.logging.Logger;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +21,7 @@ public class WorkItemConfirmationProvider implements OperationConfirmationProvid
 
     private static final Logger LOG = Logger.getLogger(WorkItemConfirmationProvider.class);
     private static final long POLL_INTERVAL_MS = 500;
+    private static final Duration CONFIRMATION_TIMEOUT = Duration.ofMinutes(5);
 
     private final WorkItemService workItemService;
 
@@ -45,7 +48,8 @@ public class WorkItemConfirmationProvider implements OperationConfirmationProvid
     }
 
     private ConfirmationResult awaitTerminal(UUID workItemId) {
-        while (true) {
+        Instant deadline = Instant.now().plus(CONFIRMATION_TIMEOUT);
+        while (Instant.now().isBefore(deadline)) {
             WorkItem item = workItemService.findById(workItemId)
                     .orElseThrow(() -> new IllegalStateException("Confirmation work item " + workItemId + " not found"));
 
@@ -60,6 +64,8 @@ public class WorkItemConfirmationProvider implements OperationConfirmationProvid
                 return ConfirmationResult.DENIED;
             }
         }
+        LOG.warnf("Confirmation timed out after %s for work item %s", CONFIRMATION_TIMEOUT, workItemId);
+        return ConfirmationResult.EXPIRED;
     }
 
     private static ConfirmationResult mapStatus(WorkItemStatus status) {

@@ -1,6 +1,7 @@
 package io.casehub.devtown.github;
 
 import io.casehub.devtown.domain.MergeOutcome;
+import io.casehub.platform.api.confirmation.ConfirmationRequiredException;
 import io.casehub.platform.api.confirmation.ConfirmationResult;
 import io.casehub.platform.api.confirmation.OperationConfirmationProvider;
 import io.casehub.platform.api.identity.CurrentPrincipal;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -118,5 +120,16 @@ class GitHubMergeClientTest {
         verify(api).merge(anyString(), anyString(), anyInt(), argThat(body ->
             "rebase".equals(body.get("merge_method"))
         ));
+    }
+
+    @Test
+    void merge_confirmationDenied_throwsAndDoesNotCallApi() {
+        var deniedClient = new GitHubMergeClient(api, "squash",
+                (a, t, o) -> ConfirmationResult.DENIED, stubPrincipal());
+
+        assertThatThrownBy(() -> deniedClient.merge("casehubio", "devtown", 42, "sha"))
+                .isInstanceOf(ConfirmationRequiredException.class);
+
+        verify(api, never()).merge(anyString(), anyString(), anyInt(), any());
     }
 }

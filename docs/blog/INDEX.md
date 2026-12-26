@@ -4,3 +4,4 @@
 |------|------|-------|
 | [2026-12-25-mdp02-skip-the-llm.md](2026-12-25-mdp02-skip-the-llm.md) | 2026-12-25 | Reflex dispatch skips the LLM for recognised PR review commands — plus approval gates, routing explanations, CBR upgrade, and feedback loop |
 | [2026-12-26-mdp01-the-spec-the-codebase-disagrees-with.md](2026-12-26-mdp01-the-spec-the-codebase-disagrees-with.md) | 2026-12-26 | Design session for Review Intelligence UI — adversarial review catches 26 spec-vs-codebase divergences |
+| [2026-12-26-mdp02-colons-not-dots.md](2026-12-26-mdp02-colons-not-dots.md) | 2026-12-26 | Implementation diary — push protocol colon topics, H2/JDBC incompatibility, intelligence-pane mosaic refactoring, PushTriggerPool bridging |

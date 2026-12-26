@@ -12,6 +12,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 import java.util.List;
@@ -47,7 +48,7 @@ public class AuditTrailResource {
     @GET
     @Path("/entries")
     @Transactional
-    public List<EntryDto> entries(@QueryParam("subjectId") UUID subjectId) {
+    public List<EntryDto> entries(@QueryParam("subjectId") @NotNull UUID subjectId) {
         var tenancyId = TenancyConstants.DEFAULT_TENANT_ID;
         var entries = ledgerRepo.findBySubjectId(subjectId, tenancyId);
         return entries.stream().map(AuditTrailResource::toEntryDto).toList();
@@ -56,7 +57,7 @@ public class AuditTrailResource {
     @GET
     @Path("/verify")
     @Transactional
-    public VerificationDto verify(@QueryParam("subjectId") UUID subjectId) {
+    public VerificationDto verify(@QueryParam("subjectId") @NotNull UUID subjectId) {
         var tenancyId = TenancyConstants.DEFAULT_TENANT_ID;
         boolean verified = verificationService.verify(subjectId, tenancyId);
         String treeRoot = verificationService.treeRoot(subjectId, tenancyId);

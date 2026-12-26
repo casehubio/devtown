@@ -220,6 +220,4 @@ export class OperationsWorkbench extends LitElement {
       ` : html`<div>No events</div>`}
     `;
   }
-
-
 }

@@ -1,8 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { renderWorkItemAlert } from './shared/work-item-alert.js';
-import { hostStyles, sectionTitleStyles, narrativeStyles, workItemAlertStyles, reviewCardStyles } from './shared/shared-styles.js';
-import './routing-summary.js';
+import { hostStyles, sectionTitleStyles, narrativeStyles, reviewCardStyles } from './shared/shared-styles.js';
 import './findings-panel.js';
 import '@casehubio/mosaic-approval-gate';
 import '@casehubio/mosaic-routing-rationale';
@@ -35,18 +33,14 @@ export class IntelligencePaneElement extends LitElement {
   @property({ type: String, attribute: 'case-id' }) caseId = '';
 
   @state() private _reviewDetail: Record<string, unknown> | null = null;
-  @state() private _contributor: Record<string, unknown> | null = null;
   @state() private _precedents: unknown[] = [];
-  @state() private _reviewer: Record<string, unknown> | null = null;
-  @state() private _routingDetail: Record<string, unknown> | null = null;
   @state() private _routingExplanation: Record<string, unknown> | null = null;
   @state() private _loading = false;
 
   private _cache = new Map<string, CacheEntry>();
 
   static override styles = [
-    hostStyles, sectionTitleStyles, narrativeStyles,
-    workItemAlertStyles, reviewCardStyles,
+    hostStyles, sectionTitleStyles, narrativeStyles, reviewCardStyles,
     css`
       :host { display: block; height: 100%; overflow: auto; padding: 16px; font-family: var(--pages-font-family, system-ui); }
       .section { margin-bottom: 16px; }
@@ -61,9 +55,6 @@ export class IntelligencePaneElement extends LitElement {
       .meta-row { font-size: 11px; color: var(--pages-neutral-7, #525252); margin-bottom: 4px; }
       .empty { padding: 40px; text-align: center; color: var(--pages-neutral-6, #737373); }
       .data-gap { font-size: 11px; color: var(--pages-neutral-5, #a3a3a3); font-style: italic; }
-      .rationale-card { padding: 10px; border-radius: 4px; background: var(--pages-neutral-2, #f5f5f5); margin: 6px 0; }
-      .candidate { padding: 4px 0; font-size: 11px; border-bottom: 1px solid var(--pages-neutral-3, #e5e5e5); }
-      .candidate:last-child { border-bottom: none; }
     `,
   ];
 
@@ -87,10 +78,7 @@ export class IntelligencePaneElement extends LitElement {
     if (!this.caseId && this.intelNodeType !== 'lifecycle') return;
     this._loading = true;
     this._reviewDetail = null;
-    this._contributor = null;
     this._precedents = [];
-    this._reviewer = null;
-    this._routingDetail = null;
     this._routingExplanation = null;
 
     try {

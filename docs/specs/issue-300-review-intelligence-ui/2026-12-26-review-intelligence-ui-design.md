@@ -1,8 +1,12 @@
 # Review Intelligence UI — Design Spec
 
 **Issue:** casehubio/devtown#300
-**Epic:** Review Intelligence UI — mosaic components, grid layout, push protocol
-**Depends on:** #299 (Declarative Review Intelligence) — complete
+**Epic:** Review Intelligence UI — mosaic components, push protocol
+**Depends on:** #299 (Declarative Review Intelligence) — work complete on branch,
+awaiting landing. Platform classes (`JudgmentProjection`, `DecisionSignal`,
+`ReflexEvaluator`, `CbrSimilarityScorer`) exist in library JARs (agency-core,
+neocortex-cbr-algorithms, platform-intent-normaliser). Devtown-side wiring
+(`ApprovalGateConfig`, `RoutingExplanationService`) exists on the current branch.
 **Decisions:** `.notes/specs/issue-300-review-intelligence-ui/decisions.md` (D1–D9)
 
 ## 1. Architecture Overview
@@ -15,7 +19,8 @@ domain components within the existing Review Workbench. Four layers:
 Add `casehub-pages-push-runtime` and `casehub-pages-push-store-jdbc` as Maven
 dependencies in `app/pom.xml`. The JDBC EventStore activates automatically via CDI
 displacement over `InMemoryEventStore` (`@DefaultBean`), using devtown's existing
-DataSource. Schema auto-creates (`push_topic_seq`, `push_events` tables).
+DataSource. Push tables (`push_topic_seq`, `push_events`) are managed via Flyway
+migration for consistency with devtown's existing schema management.
 
 A new `PushBroadcastObserver` CDI bean observes the same domain events that
 `GovernanceEventBridge` observes today, and broadcasts them to resource-oriented
@@ -26,18 +31,18 @@ push topics (§3) via `EventBroadcaster`.
 Existing devtown REST endpoints are reshaped where needed to match mosaic component
 data contracts (D3). New endpoints:
 
-- `/api/devtown/reviews/{caseId}/approval-gate` — JudgmentProjection quorum state (D6)
+- `/api/devtown/reviews/{caseId}/approval-gate` — approval gate quorum state via
+  `ApprovalGateConfig` and `JudgmentProjection` (D6)
+- `/api/devtown/reviews/{caseId}/audit-trail` — ledger entries with Merkle verification
 - `/api/devtown/reviews/{caseId}/diff/{filePath}` — GitHub API passthrough with
-  server-side parsing (D7)
-
-Each endpoint returns the exact DTO shape its mosaic component expects.
+  server-side parsing via existing `GitHubPrDiffClient` (D7)
 
 ### 1.3 Frontend Data Layer
 
 `datasets.ts` migrates 4 WebSocket-triggered datasets to push protocol consumers (D5).
 Migration is per-dataset — each event type moves atomically from `GovernanceEventBridge`
-to `PushBroadcastObserver`. After all 8 event types migrate, `GovernanceEventBridge`
-is deleted.
+to `PushBroadcastObserver`. After all 9 observer methods (8 unique topics) migrate,
+`GovernanceEventBridge` is deleted.
 
 Each mosaic component uses `DataSourceMixin` for initial REST fetch and
 `EventStreamController` for push topic subscriptions (live updates).
@@ -51,12 +56,14 @@ web component for each `nodeType` (D1, D9):
 |----------|-------------------|
 | `human-gate` | `<agency-approval-gate>` |
 | `dispatch` | `<agency-routing-rationale>` + `<agency-trust-score-panel>` |
-| `case-header` | `<agency-routing-rationale>` + `<agency-similarity-panel>` + `<agency-trust-score-panel>` |
-| `findings` | Stays inline (no mosaic equivalent) |
-| `lifecycle` | `<agency-audit-trail-viewer>` |
+| `case-header` | `<agency-routing-rationale>` + `<agency-trust-score-panel>` |
+| `findings` | Stays inline (no mosaic equivalent — follow-up issue to be filed) |
+| `lifecycle` | Stays inline (single-event detail view) |
+| `diff` | `<pages-document-diff>` (new nodeType) |
 
-The existing `review-spine.ts`, `spine-node-strategy.ts`, and 8-tab site structure
-are unchanged. `review.ts` continues to use `loadSite()` with TypeScript DSL.
+`review-spine.ts` is unchanged. `spine-node-strategy.ts` gains one new nodeType
+(`diff` — file-level diff nodes under each case). `review.ts` continues to use
+`loadSite()` with TypeScript DSL. The 8-tab site structure is unchanged.
 
 ---
 
@@ -79,18 +86,23 @@ are unchanged. `review.ts` continues to use `loadSite()` with TypeScript DSL.
 `PushProducers` (from push-runtime) provides `@ApplicationScoped` CDI beans:
 `TopicRegistry`, `EventStore` (JDBC displaces InMemory), `EventBroadcaster`.
 
-**WebSocket endpoint:** `casehub-pages-push-runtime` provides a WebSocket endpoint
-that handles LISTEN/UNLISTEN requests from clients, with ack correlation and replay
-semantics. Configure the endpoint path in `application.properties`:
+**Schema management:** Add a Flyway migration (V3001) creating `push_topic_seq` and
+`push_events` tables matching the schema from `JdbcEventStore.initSchema()`. Disable
+auto-create via `casehub.pages.push.auto-create-schema=false` to prevent dual schema
+ownership. This keeps push tables versioned and auditable alongside devtown's existing
+Flyway-managed schema.
 
+**WebSocket endpoint** in `application.properties`:
 ```properties
 casehub.pages.push.websocket-path=/api/push/events
 casehub.pages.push.max-events-per-topic=10000
+casehub.pages.push.auto-create-schema=false
 ```
 
 ### 2.2 PushBroadcastObserver
 
-A new `@ApplicationScoped` CDI bean in `app/src/main/java/.../app/push/`:
+A new `@ApplicationScoped` CDI bean in `app/src/main/java/.../app/push/`.
+Maps all 9 CDI event types from `GovernanceEventBridge` to push topics:
 
 ```java
 @ApplicationScoped
@@ -98,29 +110,45 @@ public class PushBroadcastObserver {
 
     @Inject EventBroadcaster broadcaster;
 
-    void onCaseStateChanged(@Observes CaseStateChanged event) {
+    void onCaseLifecycle(@ObservesAsync CaseLifecycleEvent event) {
         broadcaster.broadcast(
             "reviews." + event.caseId() + ".status",
             toPayload(event));
     }
 
-    void onApprovalUpdated(@Observes ApprovalUpdated event) {
-        broadcaster.broadcast(
-            "reviews." + event.caseId() + ".approval",
-            toPayload(event));
+    void onWorkItemLifecycle(@ObservesAsync WorkItemLifecycleEvent event) {
+        broadcaster.broadcast("governance.queue", toPayload(event));
     }
 
-    void onTrustScoreChanged(@Observes TrustScoreChanged event) {
+    void onCommitmentDeclined(@ObservesAsync CommitmentDeclinedEvent event) {
+        broadcaster.broadcast("governance.commitments", toPayload(event));
+    }
+
+    void onCommitmentExpired(@ObservesAsync CommitmentExpiredEvent event) {
+        broadcaster.broadcast("governance.commitments", toPayload(event));
+    }
+
+    void onTrustScoreUpdated(@ObservesAsync TrustScoreActorUpdatedEvent event) {
         broadcaster.broadcast(
             "trust." + event.actorId() + ".score",
             toPayload(event));
     }
 
-    void onGovernanceMetricsChanged(@Observes GovernanceMetricsChanged event) {
-        broadcaster.broadcast("governance.metrics", toPayload(event));
+    void onSlaBreach(@ObservesAsync SlaBreachEvent event) {
+        broadcaster.broadcast("governance.sla", toPayload(event));
     }
 
-    void onQueuePositionChanged(@Observes QueuePositionChanged event) {
+    void onPlanItemStateChanged(@ObservesAsync PlanItemStateChangedEvent event) {
+        broadcaster.broadcast("governance.queue", toPayload(event));
+    }
+
+    void onCaseContextUpdated(@ObservesAsync CaseContextUpdatedEvent event) {
+        broadcaster.broadcast(
+            "reviews." + event.caseId() + ".status",
+            toPayload(event));
+    }
+
+    void onMergeQueueState(@ObservesAsync MergeQueueStateEvent event) {
         broadcaster.broadcast("governance.queue", toPayload(event));
     }
 }
@@ -129,24 +157,44 @@ public class PushBroadcastObserver {
 Each method maps one CDI event type to one push topic. `toPayload()` serializes
 to the JSON shape the consuming mosaic component expects.
 
+**CDI event types used** (all existing — no new events needed for the bridge):
+
+| CDI Event | Package | WS topic (current) | Push topic (new) |
+|-----------|---------|--------------------|--------------------|
+| `CaseLifecycleEvent` | `io.casehub.engine.common.spi.event` | `case.state` | `reviews.{caseId}.status` |
+| `WorkItemLifecycleEvent` | `io.casehub.work.api` | `workitem.lifecycle` | `governance.queue` |
+| `CommitmentDeclinedEvent` | `io.casehub.qhorus.api.message` | `commitment.lifecycle` | `governance.commitments` |
+| `CommitmentExpiredEvent` | `io.casehub.qhorus.api.message` | `commitment.lifecycle` | `governance.commitments` |
+| `TrustScoreActorUpdatedEvent` | `io.casehub.ledger.core.event` | `trust.update` | `trust.{actorId}.score` |
+| `SlaBreachEvent` | `io.casehub.work.runtime.event` | `sla.breach` | `governance.sla` |
+| `PlanItemStateChangedEvent` | `io.casehub.engine.common.spi.event` | `planitem.state` | `governance.queue` |
+| `CaseContextUpdatedEvent` | `io.casehub.engine.common.spi.event` | `context.update` | `reviews.{caseId}.status` |
+| `MergeQueueStateEvent` | `io.casehub.devtown.app.governance` | `queue.state` | `governance.queue` |
+
 ### 2.3 GovernanceEventBridge Migration
 
-`GovernanceEventBridge` currently broadcasts 8 CDI event types over WebSocket.
-`datasets.ts` has 4 datasets bound to this WebSocket via `triggerUrl`/`triggerFilter`:
+`GovernanceEventBridge` has 9 `@ObservesAsync` methods broadcasting 8 unique WebSocket
+topics. `datasets.ts` has 4 datasets bound via `triggerUrl`/`triggerFilter`:
 
 | Dataset | triggerFilter events | Push topic replacement |
 |---------|---------------------|----------------------|
-| `queue-status` | case.state, planitem.state, workitem.lifecycle | governance.metrics, governance.queue |
-| `plan-items` | planitem.state | governance.queue |
-| `goal-status` | planitem.state, context.update | governance.metrics |
-| `case-context` | context.update | reviews.{caseId}.status |
+| `queue-status` | case.state, planitem.state, workitem.lifecycle | `governance.queue`, `reviews.*.status` |
+| `plan-items` | planitem.state | `governance.queue` |
+| `goal-status` | planitem.state, context.update | `governance.queue`, `reviews.*.status` |
+| `case-context` | context.update | `reviews.{caseId}.status` |
 
-Migration order: migrate one dataset at a time. For each:
+**Events not consumed by datasets.ts:** `commitment.lifecycle` (2 events),
+`trust.update`, `sla.breach`, `queue.state`. These are still valuable for push
+subscribers (mosaic components will consume `trust.{actorId}.score` and
+`governance.sla`). They are included in `PushBroadcastObserver` from the start —
+no consumers need migration, they simply become available as push topics.
+
+**Migration order:** Migrate one dataset at a time:
 1. Add push topic subscription in the dataset definition (using `createWebSocketSource`)
 2. Remove `triggerUrl`/`triggerFilter` WebSocket binding from that dataset
-3. Remove the corresponding event type(s) from `GovernanceEventBridge`
+3. Remove the corresponding `@ObservesAsync` method from `GovernanceEventBridge`
 
-After all datasets migrate, delete `GovernanceEventBridge` entirely.
+After all methods are removed, delete `GovernanceEventBridge` entirely.
 
 ---
 
@@ -154,14 +202,21 @@ After all datasets migrate, delete `GovernanceEventBridge` entirely.
 
 Resource-oriented hierarchy mirroring REST resources (D8):
 
-| Topic | Payload | Publisher |
-|-------|---------|-----------|
-| `reviews.{caseId}.status` | Review lifecycle state (status, timestamps, current phase) | CaseStateChanged |
-| `reviews.{caseId}.approval` | Approval gate update (quorum progress, latest vote) | ApprovalUpdated |
-| `reviews.{caseId}.routing` | Routing decision update (selected reviewer, scores) | RoutingDecisionMade |
-| `trust.{actorId}.score` | Trust score change (global, per-capability deltas) | TrustScoreChanged |
-| `governance.metrics` | Aggregate metrics (queue depth, active reviews, SLA breaches) | GovernanceMetricsChanged |
-| `governance.queue` | Merge queue position changes | QueuePositionChanged |
+| Topic | Payload | CDI Publisher |
+|-------|---------|--------------|
+| `reviews.{caseId}.status` | Review lifecycle state | `CaseLifecycleEvent`, `CaseContextUpdatedEvent` |
+| `reviews.{caseId}.approval` | Approval gate update | New: fire from `ApprovalGateConfig` when quorum changes |
+| `trust.{actorId}.score` | Trust score change | `TrustScoreActorUpdatedEvent` |
+| `governance.queue` | Queue/plan item changes | `WorkItemLifecycleEvent`, `PlanItemStateChangedEvent`, `MergeQueueStateEvent` |
+| `governance.commitments` | Commitment lifecycle | `CommitmentDeclinedEvent`, `CommitmentExpiredEvent` |
+| `governance.sla` | SLA breach alerts | `SlaBreachEvent` |
+
+**New CDI event needed:** `reviews.{caseId}.approval` requires a CDI event fired
+when the approval gate state changes (a vote is cast, quorum is reached, escalation
+triggers). `ApprovalGateConfig` currently uses `JudgmentTarget` in
+`PrReviewCaseDefinition` — the engine fires judgment events, but devtown needs to
+observe them and broadcast to the push topic. This may require subscribing to
+engine-level judgment CDI events or adding a local event in devtown's approval flow.
 
 **Wildcard subscriptions:**
 - `reviews.{caseId}.*` — all events for one review (workbench detail view)
@@ -178,12 +233,14 @@ all subscriptions for that session. JDBC EventStore replay handles reconnection.
 ### 4.1 Approval Gate — `<agency-approval-gate>`
 
 **Backend:** New endpoint at `/api/devtown/reviews/{caseId}/approval-gate`.
-Queries `JudgmentProjection` (#299) and returns:
+Queries `ApprovalGateConfig` for the quorum policy (maps `RiskLevel` →
+`JudgmentAgreementPolicy`: Threshold/Majority/Unanimous) and the engine's
+`JudgmentProjection` for current vote state. Returns:
 
 ```json
 {
   "caseId": "...",
-  "quorumPolicy": { "required": 3, "total": 5, "type": "M_OF_N" },
+  "quorumPolicy": { "required": 3, "total": 5, "type": "MAJORITY" },
   "voters": [
     { "actorId": "...", "decision": "APPROVED", "timestamp": "...", "capability": "security" },
     { "actorId": "...", "decision": "PENDING", "timestamp": null, "capability": "architecture" }
@@ -200,8 +257,14 @@ in `intelligence-pane.ts` for `human-gate` nodeType. Push subscription:
 
 ### 4.2 Routing Rationale — `<agency-routing-rationale>`
 
-**Backend:** Existing endpoint at `/api/v1/reviews/{caseId}/routing-explanation`
-reshaped to return:
+**Backend:** `RoutingExplanationService` currently stores `DecisionSignal` records
+(sealed interface: `RoutingDecision`, `CbrRetrieval`, `TrustAssessment`) in an
+in-memory `ConcurrentHashMap` subscribed to an `EventStreamBus<DecisionSignal>`.
+The current endpoint returns `{caseId, summary, signalCount}` — insufficient for
+the mosaic component.
+
+**Work required:** Rebuild `RoutingExplanationResource` to return the full signal
+data shaped for `agency-routing-rationale`:
 
 ```json
 {
@@ -223,12 +286,16 @@ reshaped to return:
 }
 ```
 
-Existing `RoutingExplanationResource` already queries `DecisionSignalStore` and
-`DecisionNarrativePipeline`. Reshaping the response DTO to match the component
-contract is the work here.
+The `selected` and `alternatives` data comes from `RoutingDecision` signals.
+The `textSummary` is generated by `DecisionSignalSummariser` (exists in
+`casehub-agency-core` JAR). The in-memory signal store is acceptable for now —
+signals are captured during the review lifecycle and are available as long as
+the case is active.
 
 **Frontend:** Used in both `dispatch` and `case-header` nodeTypes.
-Push subscription: `reviews.{caseId}.routing`.
+Push subscription: `reviews.{caseId}.status` (routing decisions are part of review
+lifecycle — no separate routing topic needed since the data refreshes on any
+review state change).
 
 ### 4.3 Trust Visibility — `<agency-trust-score-panel>`, `<agency-trust-workbench>`, `<agency-trust-feedback-display>`
 
@@ -255,23 +322,31 @@ Verify these match mosaic component contracts; reshape if needed.
 - `/api/devtown/governance/sla-comparison` → configured vs calibrated SLA
 - `/api/devtown/governance/problems` → SLA breaches, stalled cases
 
-These are aggregate metrics — verify shapes match kpi-metric-row's card grid contract
-and sla-indicator's countdown/breach state contract.
+Verify shapes match kpi-metric-row's card grid contract and sla-indicator's
+countdown/breach state contract.
 
 **Frontend:** In the Operations tab (kpi-metric-row for metrics dashboard) and
 Review Workbench header area (sla-indicator for active review SLA countdown).
-Push subscription: `governance.metrics`.
+Push subscription: `governance.queue`, `governance.sla`.
 
 ### 4.5 Audit Trail — `<agency-audit-trail-viewer>`
 
-**Backend:** Devtown writes to the platform ledger via `MergeDecisionLedgerEntry`,
-`ContributorOutcomeLedgerEntry`, and `ContributorOutcomeLedgerWriter`. The existing
-`DevtownComplianceApi` at `/api/devtown/compliance/code-review/{caseId}` surfaces
-compliance evidence.
+**Backend:** Devtown writes to the platform ledger via `MergeDecisionLedgerEntry`
+and `ContributorOutcomeLedgerEntry` (both JOINED subclasses of `CaseLedgerEntry`).
 
-New or reshaped endpoint needed: `/api/devtown/reviews/{caseId}/audit-trail` returning
-ledger entries shaped for `audit-trail-viewer`:
+New endpoint at `/api/devtown/reviews/{caseId}/audit-trail`. Must query both
+the base `LedgerEntryRepository.findBySubjectId(caseId)` AND the JOINED subclass
+entries separately — following the existing pattern in `CodeReviewComplianceService`
+where `findBySubjectId()` does not return JOINED subclasses:
 
+```java
+var baseEntries = ledgerRepo.findBySubjectId(caseId, tenantId);
+var mergeDecisions = mergeDecisionRepo.findByCaseId(caseId);
+var contributorOutcomes = contributorOutcomeRepo.findByCaseId(caseId);
+// merge all, sort by timestamp, verify chain
+```
+
+Returns:
 ```json
 {
   "caseId": "...",
@@ -289,23 +364,26 @@ ledger entries shaped for `audit-trail-viewer`:
 }
 ```
 
-Queries `LedgerEntryRepository.findBySubjectId(caseId)` and enriches with Merkle
-verification via the ledger's hash chain.
-
-**Frontend:** `<agency-audit-trail-viewer>` in `lifecycle` nodeType.
-No push subscription needed — audit trail is append-only and viewed retrospectively.
+**Frontend:** `<agency-audit-trail-viewer>` in the **Compliance tab** alongside
+existing compliance evidence display. NOT in the `lifecycle` nodeType — clicking
+a single timeline event should show that event's detail, not the full audit chain.
+The `lifecycle` nodeType keeps its existing single-event inline rendering.
 
 ### 4.6 Code Diff — `<pages-document-diff>`
 
 **Backend:** New endpoint at `/api/devtown/reviews/{caseId}/diff/{filePath}`.
+Delegates to the existing `GitHubPrDiffClient` (implements `PrDiffService`) for
+the PR file list — this class already calls `GitHubPullRequestApi.listPullRequestFiles()`
+with full authentication via `GitHubAuthHeadersFactory`.
 
 Implementation:
-1. Look up PR number from caseId
-2. Call GitHub API: `GET /repos/{owner}/{repo}/pulls/{pull_number}/files` (cached per caseId)
-3. Find the requested file in the response
-4. Fetch before content: `GET /repos/{owner}/{repo}/contents/{filePath}?ref={base_sha}`
-5. Fetch after content: `GET /repos/{owner}/{repo}/contents/{filePath}?ref={head_sha}`
-6. Return:
+1. Look up PR number from caseId via `PrReviewCaseTracker`
+2. Call `PrDiffService.getDiff(owner, repo, prNumber)` for the file list (already cached
+   by `GitHubPrDiffClient`)
+3. Find the requested file in the `PrDiff.files()` list
+4. Fetch before/after content via `GitHubRepoApi.getContents(owner, repo, filePath, ref)`
+   for `base_sha` and `head_sha`
+5. Return:
 
 ```json
 {
@@ -318,40 +396,25 @@ Implementation:
 }
 ```
 
-**Caching strategy:**
-- PR file list: cache per caseId, invalidate on force-push webhook
-- File content at SHA: cache indefinitely (immutable)
+**Caching:** Use Caffeine (already a devtown dependency) for:
+- PR file list: keyed by `caseId`, invalidated when `GitHubWebhookResource` receives
+  a `synchronize` event (fires on both regular and force pushes — force-push detection
+  via `before`/`after` SHA comparison is not needed since any push invalidates the diff)
+- File content at SHA: keyed by `sha:filePath`, cache indefinitely (content at a
+  specific SHA is immutable)
 
 **Frontend:** Add a `diff` nodeType to `spine-node-strategy.ts`. When a user views
 a case, the spine shows changed files as child nodes under the case. Clicking a file
 node emits `review:selected` with `nodeType: 'diff'` and `filePath` in the data.
 `intelligence-pane.ts` mounts `<pages-document-diff>` for `diff` nodeType, passing
-the file content from the endpoint. The file list is a spine concern (navigation),
-the diff is a detail pane concern (rendering).
+the file content from the endpoint.
 
-### 4.7 Real-Time Updates — Push Protocol Wiring
-
-Covered in §2. Each mosaic component subscribes to its relevant push topic via
-`EventStreamController`. The component's `DataSourceMixin` handles initial REST fetch;
-`EventStreamController` handles subsequent live updates.
-
-Frontend setup (per component):
-```typescript
-const pushSource = createWebSocketSource({
-  url: '/api/push/events',
-  topics: [`reviews.${caseId}.*`]
-});
-```
-
-Components using `PushController` accept this as a property. Components using
-`EventStreamController` create it internally from a configured push URL.
-
-### 4.8 Workbench Layout Composition
+### 4.7 Workbench Layout Composition
 
 No layout migration (D4). The existing site structure stays:
 
 **Review Workbench tab** (existing `pr-cases-workbench`):
-- Left: `review-spine.ts` — case list + timeline navigation (unchanged)
+- Left: `review-spine.ts` — case list + timeline navigation + diff file nodes (new)
 - Right: `intelligence-pane.ts` — now hosts mosaic components per nodeType (D9)
 
 **Trust tab:** Replace current content with `<agency-trust-workbench>` (composite
@@ -370,78 +433,94 @@ this epic — they can adopt mosaic components in future epics.
 
 ## 5. Implementation Sequence
 
+Reordered from the original to validate push design before migrating datasets (R1-16):
+
 ### Batch 1: Push Protocol Infrastructure (M)
 
 1. Add Maven dependencies (push-runtime, push-store-jdbc)
-2. Configure WebSocket endpoint path
-3. Create PushBroadcastObserver (map CDI events → push topics)
-4. Verify JDBC EventStore tables auto-create on startup
-5. Add integration test: broadcast event → subscribe → receive
+2. Add Flyway migration V3001 for push tables
+3. Configure WebSocket endpoint path, disable auto-create
+4. Create PushBroadcastObserver with all 9 CDI event observer methods
+5. Integration test: fire CDI event → JDBC persist → subscribe → replay → receive
 
-### Batch 2: Dataset Migration (S)
+### Batch 2: Core Intelligence Panels (M)
+
+1. Rebuild routing explanation endpoint to return full signal data
+2. Add approval gate endpoint (ApprovalGateConfig + JudgmentProjection)
+3. Refactor intelligence-pane.ts to host mosaic components per nodeType
+4. Wire approval-gate, routing-rationale, trust-score-panel with endpoints + push topics
+5. Integration test: select case → mosaic components render with live data
+6. This batch validates push topic design end-to-end before dataset migration
+
+### Batch 3: Dataset Migration (S)
 
 1. Migrate queue-status dataset to push protocol
 2. Migrate plan-items dataset
 3. Migrate goal-status dataset
 4. Migrate case-context dataset
-5. Delete GovernanceEventBridge
-
-### Batch 3: Core Intelligence Panels (M)
-
-1. Reshape routing explanation endpoint to match routing-rationale contract
-2. Add approval gate endpoint
-3. Refactor intelligence-pane.ts to host mosaic components per nodeType
-4. Wire approval-gate, routing-rationale, trust-score-panel with endpoints + push topics
-5. Integration test: select case → mosaic components render with live data
+5. Remove all @ObservesAsync methods from GovernanceEventBridge, delete the class
+6. Behavioral test: fire each CDI event → verify push subscriber receives update
 
 ### Batch 4: Supporting Panels (S)
 
-1. Add audit trail endpoint (ledger entries with Merkle verification)
-2. Wire audit-trail-viewer in lifecycle nodeType
+1. Add audit trail endpoint (ledger entries with JOINED subclass queries + Merkle verification)
+2. Wire audit-trail-viewer in Compliance tab
 3. Wire kpi-metric-row and sla-indicator in Operations tab
 4. Wire trust-workbench in Trust tab
-5. Wire similarity-panel in case-header nodeType
 
 ### Batch 5: Code Diff (S)
 
-1. Add diff endpoint (GitHub API passthrough with caching)
-2. Add file list panel or diff nodeType to spine-node-strategy
-3. Wire pages-document-diff component
-4. Integration test: view PR diff with word-level highlighting
+1. Add diff endpoint using existing GitHubPrDiffClient + GitHubRepoApi content fetch
+2. Add Caffeine caching for file lists and content
+3. Add `diff` nodeType to spine-node-strategy.ts
+4. Wire pages-document-diff component in intelligence-pane
+5. Integration test: view PR diff with word-level highlighting
 
 ---
 
 ## 6. Testing Strategy
 
 **Unit tests:**
-- PushBroadcastObserver: verify CDI event → correct topic + payload shape
+- PushBroadcastObserver: fire each of 9 CDI events → verify correct topic + payload shape
 - Endpoint DTOs: verify JSON serialization matches mosaic component contracts
-- Diff endpoint: mock GitHub API, verify before/after parsing and caching
+- Audit trail: verify JOINED subclass entries are included in query results
+- Diff endpoint: mock GitHubPrDiffClient, verify before/after content assembly and caching
 
 **Integration tests:**
 - Push protocol round-trip: broadcast → JDBC persist → subscribe → replay → receive
 - Each mosaic component: endpoint returns data → component renders (Quinoa dev mode)
-- Dataset migration: verify each migrated dataset receives push updates
-- GovernanceEventBridge removal: verify no WebSocket references remain
+- Dataset migration: for each migrated dataset, fire originating CDI event → verify
+  push subscriber receives update (behavioral test, not just compilation check)
+- GovernanceEventBridge removal: fire all 9 CDI events → verify all push topics receive
+  messages → verify no WebSocket references remain in datasets.ts
 
 **E2E verification:**
 - Review Workbench: select case → intelligence panels show routing rationale, trust scores,
   approval gate status with live updates
 - Diff viewer: select file → word-level diff with minimap renders
 - Operations tab: KPI metrics and SLA indicators update in real time
+- Compliance tab: audit trail viewer shows ledger entries with Merkle verification
 
 ---
 
 ## 7. What This Epic Does NOT Do
 
 - Migrate site definition from TypeScript DSL to YAML (D4 — explicitly rejected)
-- Replace review-spine or spine-node-strategy (D9 — augment, not replace)
+- Replace review-spine (D9 — augment, not replace). spine-node-strategy.ts IS changed
+  (new `diff` nodeType) but the spine pattern and existing nodeTypes are preserved
+- Wire `<agency-similarity-panel>` — scoped to Epic 5 (#302), not Epic 3
 - Retire PrReviewCaseTracker's TrackedEvent buffer (future cleanup)
 - Add mosaic components to Merge Queue, Reviewers, Contributors, or System tabs
   (future epics #301, #302)
 - Implement JDBC/Redis EventStore — JDBC is adopted, not implemented (it already exists)
 - Build coordinate-based grid layout — the existing split-workbench composition is
-  sufficient; full grid composition is deferred unless the workbench outgrows it
+  sufficient. The roadmap item "Workbench layout — pages grid layout system" is
+  satisfied by using the pages layout primitives (`split-workbench`, `hostPanel`) that
+  the existing site already employs. Full coordinate-based grid composition is deferred
+  to a follow-up issue if the workbench outgrows the current split layout.
+- Create a mosaic component for `findings` nodeType — `findings` stays inline. Follow-up
+  issue to be filed if the dual data-fetching pattern (DataSourceMixin for mosaic
+  nodeTypes, `_cachedFetch()` for findings) becomes a maintenance burden.
 
 ---
 
@@ -450,17 +529,26 @@ this epic — they can adopt mosaic components in future epics.
 - `review-spine.ts`, `intelligence-pane.ts`, `spine-node-strategy.ts` — issue-216
   workbench implementation
 - `datasets.ts` — existing data source definitions with WebSocket triggers
-- `GovernanceEventBridge.java` — existing CDI observer for WebSocket events
+- `GovernanceEventBridge.java` — existing CDI observer (9 methods, 8 topics) for WebSocket events
 - `DevtownReviewApi.java`, `DevtownTrustApi.java`, `DevtownGovernanceApi.java`,
-  `DevtownComplianceApi.java`, `RoutingExplanationResource.java` — existing REST endpoints
-- `JudgmentProjection` (#299) — approval gate quorum data
-- `DecisionSignalStore`, `DecisionNarrativePipeline` (#299) — routing explanation data
-- `MergeDecisionLedgerEntry`, `ContributorOutcomeLedgerEntry` — devtown ledger entries
+  `DevtownComplianceApi.java` — existing REST endpoints
+- `RoutingExplanationResource.java`, `RoutingExplanationService.java` — in-memory
+  DecisionSignal capture via EventStreamBus, returns {caseId, summary, signalCount}
+- `ApprovalGateConfig.java` — maps RiskLevel → JudgmentAgreementPolicy (devtown review module)
+- `JudgmentProjection` — approval gate quorum projection (casehub-agency-core JAR)
+- `DecisionSignal` — sealed interface: RoutingDecision, CbrRetrieval, TrustAssessment
+  (casehub-agency-core JAR)
+- `DecisionSignalSummariser` — text summary generation (casehub-agency-core JAR)
+- `GitHubPrDiffClient.java` — existing PrDiffService implementation with authenticated
+  GitHubPullRequestApi
+- `GitHubAuthHeadersFactory.java` — GitHub App / PAT auth for outbound API calls
+- `CodeReviewComplianceService.java` — JOINED subclass query pattern for ledger entries
+- `MergeDecisionLedgerEntry`, `ContributorOutcomeLedgerEntry` — devtown JOINED ledger entries
 - `LedgerEntryRepository` — platform ledger SPI
 - `casehub-pages-push-runtime` — push protocol CDI producers
-- `casehub-pages-push-store-jdbc` — JDBC EventStore implementation
+- `casehub-pages-push-store-jdbc` — JDBC EventStore (JdbcEventStore, push_topic_seq + push_events)
 - `casehub-mosaic` consumer guide — component data contracts, DataSourceMixin,
   EventStreamController, PushController
-- `casehub-pages` consumer guide — grid layout, push protocol, document-diff
+- `casehub-pages` consumer guide — layout primitives, push protocol, document-diff
 - `docs/plans/2026-12-25-platform-adoption-roadmap.md` — Epic 3 scope
 - `parent/docs/audit/2026-12-25-devtown-audit.md` §3.4 — mosaic/pages capability mapping

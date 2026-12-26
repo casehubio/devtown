@@ -1,12 +1,12 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { renderTrustBar } from './shared/trust-bar.js';
-import { renderDimensionGrid } from './shared/dimension-grid.js';
-import { renderBadge } from './shared/badge.js';
 import { renderWorkItemAlert } from './shared/work-item-alert.js';
-import { hostStyles, sectionTitleStyles, narrativeStyles, trustBarStyles, dimensionGridStyles, badgeStyles, workItemAlertStyles, reviewCardStyles } from './shared/shared-styles.js';
+import { hostStyles, sectionTitleStyles, narrativeStyles, workItemAlertStyles, reviewCardStyles } from './shared/shared-styles.js';
 import './routing-summary.js';
 import './findings-panel.js';
+import '@casehubio/mosaic-approval-gate';
+import '@casehubio/mosaic-routing-rationale';
+import '@casehubio/mosaic-trust-score-panel';
 
 type IntelNodeType = 'case-header' | 'dispatch' | 'findings' | 'human-gate' | 'lifecycle' | '';
 
@@ -39,13 +39,14 @@ export class IntelligencePaneElement extends LitElement {
   @state() private _precedents: unknown[] = [];
   @state() private _reviewer: Record<string, unknown> | null = null;
   @state() private _routingDetail: Record<string, unknown> | null = null;
+  @state() private _routingExplanation: Record<string, unknown> | null = null;
   @state() private _loading = false;
 
   private _cache = new Map<string, CacheEntry>();
 
   static override styles = [
-    hostStyles, sectionTitleStyles, narrativeStyles, trustBarStyles,
-    dimensionGridStyles, badgeStyles, workItemAlertStyles, reviewCardStyles,
+    hostStyles, sectionTitleStyles, narrativeStyles,
+    workItemAlertStyles, reviewCardStyles,
     css`
       :host { display: block; height: 100%; overflow: auto; padding: 16px; font-family: var(--pages-font-family, system-ui); }
       .section { margin-bottom: 16px; }
@@ -90,34 +91,25 @@ export class IntelligencePaneElement extends LitElement {
     this._precedents = [];
     this._reviewer = null;
     this._routingDetail = null;
+    this._routingExplanation = null;
 
     try {
       switch (this.intelNodeType) {
         case 'case-header': {
-          const [detail, precedents] = await Promise.all([
+          const [detail, precedents, explanation] = await Promise.all([
             this._cachedFetch(`${this.endpoint}/${this.caseId}`),
             this._cachedFetch(`${this.endpoint}/${this.caseId}/similar-cases`),
+            this._cachedFetch(`/api/v1/reviews/${this.caseId}/routing-explanation`),
           ]);
           this._reviewDetail = detail as Record<string, unknown>;
           this._precedents = (precedents as unknown[]) ?? [];
-          const pr = (this._reviewDetail?.pr as Record<string, unknown>) ?? {};
-          if (pr.contributor) {
-            this._contributor = await this._cachedFetch(`${this.endpoint}/contributors/${pr.contributor}`) as Record<string, unknown>;
-          }
+          this._routingExplanation = explanation as Record<string, unknown>;
           break;
         }
         case 'dispatch': {
-          const actorId = this.nodeData.actor as string;
-          const entryId = this.nodeData.entryId as string | undefined;
-          const fetches: Promise<unknown>[] = [
-            this._cachedFetch(`${this.endpoint}/reviewers/${actorId}`),
-          ];
-          if (entryId) {
-            fetches.push(this._cachedFetch(`/api/devtown/trust/${actorId}/routing-history/${entryId}`));
-          }
-          const [reviewer, routing] = await Promise.all(fetches);
-          this._reviewer = reviewer as Record<string, unknown>;
-          this._routingDetail = (routing as Record<string, unknown>) ?? null;
+          this._routingExplanation = await this._cachedFetch(
+            `/api/v1/reviews/${this.caseId}/routing-explanation`
+          ) as Record<string, unknown>;
           break;
         }
         case 'findings': {
@@ -129,10 +121,7 @@ export class IntelligencePaneElement extends LitElement {
           this._precedents = (precedents as unknown[]) ?? [];
           break;
         }
-        case 'human-gate': {
-          this._reviewDetail = await this._cachedFetch(`${this.endpoint}/${this.caseId}`) as Record<string, unknown>;
-          break;
-        }
+        case 'human-gate':
         case 'lifecycle':
           break;
       }
@@ -158,22 +147,28 @@ export class IntelligencePaneElement extends LitElement {
 
   private _renderCaseHeader() {
     const pr = (this._reviewDetail?.pr as Record<string, unknown>) ?? {};
-    const routing = (this._reviewDetail?.routing as Record<string, unknown>) ?? {};
-    const contrib = this._contributor as Record<string, unknown> | null;
+    const selected = this._routingExplanation?.selected as Record<string, unknown> | null;
+    const selectedActorId = selected?.actorId as string ?? '';
 
     return html`
       <div class="pane-title">PR #${pr.prNumber} — ${pr.repo}</div>
       <div class="meta-row">${pr.contributor} · ${pr.linesChanged} lines</div>
 
-      ${contrib ? html`
+      ${this._routingExplanation ? html`
         <div class="section">
-          <div class="section-title">Contributor Profile</div>
-          ${renderBadge((contrib.intakeClassification as Record<string, unknown>)?.lane as string ?? 'standard', 'standard')}
-          ${renderTrustBar({ score: (contrib.globalScore as number) ?? 0, thresholds: [], observationCount: 0 })}
-          ${contrib.dimensionScores ? renderDimensionGrid(Object.entries(contrib.dimensionScores as Record<string, number>).map(([key, value]) => ({ key, value }))) : nothing}
-          ${(contrib.githubIntelligence as Record<string, unknown>) ? html`
-            <div class="meta-row">${(contrib.githubIntelligence as Record<string, unknown>).mergedCount} merges, ${Math.round(((contrib.githubIntelligence as Record<string, unknown>).mergeRatio as number) * 100)}% merge rate</div>
-          ` : nothing}
+          <div class="section-title">Routing</div>
+          <agency-routing-rationale .data=${this._routingExplanation}></agency-routing-rationale>
+        </div>
+      ` : nothing}
+
+      ${selectedActorId ? html`
+        <div class="section">
+          <div class="section-title">Selected Reviewer</div>
+          <agency-trust-score-panel
+            mode="compact"
+            endpoint="/api/devtown/trust"
+            actor-id=${selectedActorId}
+          ></agency-trust-score-panel>
         </div>
       ` : nothing}
 
@@ -191,58 +186,26 @@ export class IntelligencePaneElement extends LitElement {
           })}
         </div>
       ` : nothing}
-
-      ${(routing as Record<string, unknown>).decisions ? html`
-        <div class="section">
-          <div class="section-title">Routing</div>
-          <devtown-routing-summary .routing=${routing}></devtown-routing-summary>
-        </div>
-      ` : nothing}
     `;
   }
 
   private _renderDispatch() {
-    const capName = this.nodeData.capabilityName as string ?? 'unknown';
-    const reason = this.nodeData.reason as string ?? '';
-    const confidence = this.nodeData.confidence as number ?? 0;
-    const actor = this.nodeData.actor as string ?? '';
-    const entryId = this.nodeData.entryId as string | undefined;
+    const actorId = this.nodeData.actor as string ?? '';
 
     return html`
-      <div class="pane-title">${capName.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} → ${actor}</div>
+      ${this._routingExplanation ? html`
+        <agency-routing-rationale .data=${this._routingExplanation}></agency-routing-rationale>
+      ` : html`<div class="data-gap">Routing data loading...</div>`}
 
-      <div class="section">
-        <div class="section-title">Selection Rationale</div>
-        <div class="rationale-card">
-          <div class="meta-row">Reason: ${reason}</div>
-          <div class="meta-row">Confidence: ${Math.round(confidence * 100)}%</div>
-        </div>
-      </div>
-
-      ${this._reviewer ? html`
-        <div class="section">
-          <div class="section-title">Agent Profile</div>
-          <div class="meta-row">${(this._reviewer as Record<string, unknown>).totalDecisions ?? 0} total decisions · ${(this._reviewer as Record<string, unknown>).openCommitments ?? 0} open commitments</div>
-          ${(this._reviewer as Record<string, unknown>).trustByCapability ? renderDimensionGrid(Object.entries((this._reviewer as Record<string, unknown>).trustByCapability as Record<string, number>).map(([key, value]) => ({ key, value }))) : nothing}
+      ${actorId ? html`
+        <div class="section" style="margin-top:16px">
+          <agency-trust-score-panel
+            mode="compact"
+            endpoint="/api/devtown/trust"
+            actor-id=${actorId}
+          ></agency-trust-score-panel>
         </div>
       ` : nothing}
-
-      ${this._routingDetail ? html`
-        <div class="section">
-          <div class="section-title">Candidate Alternatives</div>
-          ${(((this._routingDetail as Record<string, unknown>).rationale as Record<string, unknown>)?.candidates as unknown[] ?? []).map((c: unknown) => {
-            const cand = c as Record<string, unknown>;
-            return html`
-              <div class="candidate">
-                <strong>${cand.workerId}</strong> — trust: ${(cand.trustScore as number)?.toFixed(2) ?? '—'}, final: ${(cand.finalScore as number)?.toFixed(2) ?? '—'}
-                ${cand.exclusionReason ? html` <em>(${cand.exclusionReason})</em>` : nothing}
-              </div>
-            `;
-          })}
-        </div>
-      ` : html`
-        ${!entryId ? html`<div class="data-gap">Full rationale available after review completes</div>` : nothing}
-      `}
     `;
   }
 
@@ -281,15 +244,12 @@ export class IntelligencePaneElement extends LitElement {
 
   private _renderHumanGate() {
     return html`
-      <div class="pane-title">Human Decision Required</div>
-      ${renderWorkItemAlert({
-        workItemId: this.nodeData.workItemId as string ?? '',
-        decisionType: this.nodeData.decisionType as string ?? '',
-        candidateGroup: this.nodeData.candidateGroup as string ?? '',
-        expiresAt: this.nodeData.expiresAt as string ?? '',
-        escalationStage: this.nodeData.escalationStage as string ?? '',
-        status: this.nodeData.status as string ?? 'PENDING',
-      })}
+      <agency-approval-gate
+        gate-id=${this.nodeData.workItemId as string ?? ''}
+        endpoint="/api/devtown/reviews/${this.caseId}/approval-gate"
+        prompt="Review the pull request and approve or reject"
+        deadline=${this.nodeData.expiresAt as string ?? ''}
+      ></agency-approval-gate>
     `;
   }
 

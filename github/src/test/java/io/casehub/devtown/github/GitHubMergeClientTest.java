@@ -1,12 +1,16 @@
 package io.casehub.devtown.github;
 
 import io.casehub.devtown.domain.MergeOutcome;
+import io.casehub.platform.api.confirmation.ConfirmationResult;
+import io.casehub.platform.api.confirmation.OperationConfirmationProvider;
+import io.casehub.platform.api.identity.CurrentPrincipal;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -20,7 +24,18 @@ class GitHubMergeClientTest {
     @BeforeEach
     void setUp() {
         api = mock(GitHubMergeApi.class);
-        client = new GitHubMergeClient(api, "squash");
+        OperationConfirmationProvider confirmationProvider = (actorId, tenancyId, op) -> ConfirmationResult.CONFIRMED;
+        CurrentPrincipal principal = stubPrincipal();
+        client = new GitHubMergeClient(api, "squash", confirmationProvider, principal);
+    }
+
+    private static CurrentPrincipal stubPrincipal() {
+        return new CurrentPrincipal() {
+            @Override public String actorId() { return "test-actor"; }
+            @Override public Set<String> groups() { return Set.of(); }
+            @Override public String tenancyId() { return "test-tenant"; }
+            @Override public boolean isCrossTenantAdmin() { return false; }
+        };
     }
 
     @Test
@@ -93,7 +108,8 @@ class GitHubMergeClientTest {
 
     @Test
     void merge_customMethod_passesConfiguredMethod() {
-        var rebaseClient = new GitHubMergeClient(api, "rebase");
+        var rebaseClient = new GitHubMergeClient(api, "rebase",
+                (a, t, o) -> ConfirmationResult.CONFIRMED, stubPrincipal());
         when(api.merge(anyString(), anyString(), anyInt(), any()))
             .thenReturn(Map.of("sha", "abc"));
 

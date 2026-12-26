@@ -4,6 +4,12 @@ import io.casehub.devtown.domain.BatchBranchClient;
 import io.casehub.devtown.domain.BatchBranchOutcome;
 import io.casehub.devtown.domain.BranchDeleteOutcome;
 import io.casehub.devtown.domain.PrRef;
+import io.casehub.platform.api.confirmation.ConfirmationRequiredException;
+import io.casehub.platform.api.confirmation.ConfirmationResult;
+import io.casehub.platform.api.confirmation.OperationConfirmationProvider;
+import io.casehub.platform.api.confirmation.OperationDescriptor;
+import io.casehub.platform.api.confirmation.RequiresConfirmation;
+import io.casehub.platform.api.identity.CurrentPrincipal;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -14,9 +20,15 @@ import java.util.Map;
 public class GitHubBatchBranchClient implements BatchBranchClient {
 
     private final GitHubGitApi gitApi;
+    private final OperationConfirmationProvider confirmationProvider;
+    private final CurrentPrincipal currentPrincipal;
 
-    public GitHubBatchBranchClient(@RestClient GitHubGitApi gitApi) {
+    public GitHubBatchBranchClient(@RestClient GitHubGitApi gitApi,
+                                    OperationConfirmationProvider confirmationProvider,
+                                    CurrentPrincipal currentPrincipal) {
         this.gitApi = gitApi;
+        this.confirmationProvider = confirmationProvider;
+        this.currentPrincipal = currentPrincipal;
     }
 
     @Override
@@ -69,8 +81,17 @@ public class GitHubBatchBranchClient implements BatchBranchClient {
     }
 
     @Override
+    @RequiresConfirmation(summary = "Delete branch in repository")
     public BranchDeleteOutcome deleteBatchBranch(String owner, String repo, String branchName) {
         try {
+            var descriptor = new OperationDescriptor(
+                    "Delete branch %s in %s/%s".formatted(branchName, owner, repo),
+                    Map.of("owner", owner, "repo", repo, "branchName", branchName));
+            var result = confirmationProvider.confirm(
+                    currentPrincipal.actorId(), currentPrincipal.tenancyId(), descriptor);
+            if (result != ConfirmationResult.CONFIRMED) {
+                throw new ConfirmationRequiredException(descriptor, result);
+            }
             gitApi.deleteRef(owner, repo, "heads/" + branchName);
             return new BranchDeleteOutcome.Deleted(branchName);
         } catch (WebApplicationException e) {

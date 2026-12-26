@@ -3,6 +3,9 @@ package io.casehub.devtown.github;
 import io.casehub.devtown.domain.BatchBranchOutcome;
 import io.casehub.devtown.domain.BranchDeleteOutcome;
 import io.casehub.devtown.domain.PrRef;
+import io.casehub.platform.api.confirmation.ConfirmationResult;
+import io.casehub.platform.api.confirmation.OperationConfirmationProvider;
+import io.casehub.platform.api.identity.CurrentPrincipal;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -25,7 +29,14 @@ class GitHubBatchBranchClientTest {
     @BeforeEach
     void setUp() {
         api = mock(GitHubGitApi.class);
-        client = new GitHubBatchBranchClient(api);
+        OperationConfirmationProvider confirmationProvider = (actorId, tenancyId, op) -> ConfirmationResult.CONFIRMED;
+        CurrentPrincipal principal = new CurrentPrincipal() {
+            @Override public String actorId() { return "test-actor"; }
+            @Override public Set<String> groups() { return Set.of(); }
+            @Override public String tenancyId() { return "test-tenant"; }
+            @Override public boolean isCrossTenantAdmin() { return false; }
+        };
+        client = new GitHubBatchBranchClient(api, confirmationProvider, principal);
     }
 
     @Nested

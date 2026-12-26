@@ -5,6 +5,7 @@ import io.casehub.devtown.app.mcp.PrReviewCaseTracker;
 import io.casehub.devtown.github.GitHubRepoApi;
 import io.casehub.devtown.review.PrDiff;
 import io.casehub.devtown.review.PrDiffCache;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Path("/api/devtown/reviews/{caseId}/diff")
+@ApplicationScoped
 @Produces(MediaType.APPLICATION_JSON)
 @io.casehub.platform.api.mcp.HandWrittenEndpoint("PR file diff — file list and before/after content")
 public class DiffResource {

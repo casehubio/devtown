@@ -5,8 +5,9 @@ import './findings-panel.js';
 import '@casehubio/mosaic-approval-gate';
 import '@casehubio/mosaic-routing-rationale';
 import '@casehubio/mosaic-trust-score-panel';
+import '@casehubio/pages-document-diff';
 
-type IntelNodeType = 'case-header' | 'dispatch' | 'findings' | 'human-gate' | 'lifecycle' | '';
+type IntelNodeType = 'case-header' | 'dispatch' | 'findings' | 'human-gate' | 'lifecycle' | 'diff' | '';
 
 interface FindingEntry {
   severity: string;
@@ -36,6 +37,7 @@ export class IntelligencePaneElement extends LitElement {
   @state() private _precedents: unknown[] = [];
   @state() private _routingExplanation: Record<string, unknown> | null = null;
   @state() private _loading = false;
+  @state() private _diffData: { path: string; status: string; before: string | null; after: string | null; patch: string } | null = null;
 
   private _cache = new Map<string, CacheEntry>();
 
@@ -80,6 +82,7 @@ export class IntelligencePaneElement extends LitElement {
     this._reviewDetail = null;
     this._precedents = [];
     this._routingExplanation = null;
+    this._diffData = null;
 
     try {
       switch (this.intelNodeType) {
@@ -109,6 +112,15 @@ export class IntelligencePaneElement extends LitElement {
           this._precedents = (precedents as unknown[]) ?? [];
           break;
         }
+        case 'diff': {
+          const filePath = this.nodeData.filePath as string;
+          if (filePath) {
+            this._diffData = await this._cachedFetch(
+              `/api/devtown/reviews/${this.caseId}/diff/${encodeURIComponent(filePath)}`
+            ) as typeof this._diffData;
+          }
+          break;
+        }
         case 'human-gate':
         case 'lifecycle':
           break;
@@ -129,6 +141,7 @@ export class IntelligencePaneElement extends LitElement {
       case 'findings': return this._renderFindings();
       case 'human-gate': return this._renderHumanGate();
       case 'lifecycle': return this._renderLifecycle();
+      case 'diff': return this._renderDiff();
       default: return html`<div class="empty">Unknown node type</div>`;
     }
   }
@@ -247,5 +260,41 @@ export class IntelligencePaneElement extends LitElement {
       <div class="meta-row">Actor: ${this.nodeData.actor ?? 'system'}</div>
       <div class="meta-row">Timestamp: ${this.nodeData.timestamp ? new Date(this.nodeData.timestamp as string).toLocaleString() : '—'}</div>
     `;
+  }
+
+  private _lastDiffPath: string | null = null;
+
+  private _renderDiff() {
+    if (!this._diffData) return html`<div class="data-gap">Loading diff...</div>`;
+
+    const statusLabel = this._diffData.status === 'added' ? 'Added'
+      : this._diffData.status === 'removed' ? 'Removed' : 'Modified';
+
+    return html`
+      <div class="pane-title">${this._diffData.path.split('/').pop()}</div>
+      <div class="meta-row">${statusLabel} · ${this._diffData.path}</div>
+      <pages-document-diff id="diff-viewer" style="height: calc(100% - 48px)"></pages-document-diff>
+    `;
+  }
+
+  override updated(changed: Map<string, unknown>): void {
+    if (this.intelNodeType !== 'diff' || !this._diffData) {
+      this._lastDiffPath = null;
+      return;
+    }
+    if (this._diffData.path === this._lastDiffPath) return;
+    this._lastDiffPath = this._diffData.path;
+
+    const viewer = this.renderRoot.querySelector('#diff-viewer') as HTMLElement & {
+      loadContent(panel: 'a' | 'b', content: string, label?: string): void;
+    };
+    if (!viewer) return;
+
+    if (this._diffData.before != null) {
+      viewer.loadContent('a', this._diffData.before, 'Base');
+    }
+    if (this._diffData.after != null) {
+      viewer.loadContent('b', this._diffData.after, 'Head');
+    }
   }
 }

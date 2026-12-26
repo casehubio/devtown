@@ -8,7 +8,7 @@ export interface SpineNode {
   icon: string;
   status: 'completed' | 'active' | 'pending';
   timestamp: string;
-  nodeType: 'case-header' | 'dispatch' | 'findings' | 'human-gate' | 'lifecycle';
+  nodeType: 'case-header' | 'dispatch' | 'findings' | 'human-gate' | 'lifecycle' | 'diff';
   nodeData: unknown;
 }
 
@@ -79,6 +79,29 @@ export function synthesizeSpineNodes(events: TimelineEvent[]): SpineNode[] {
       timestamp: e.timestamp,
       nodeType,
       nodeData: { ...meta, actor: e.actor, eventType: e.eventType, caseId: meta.caseId },
+    };
+  });
+}
+
+export interface DiffFileEntry {
+  path: string;
+  status: string;
+  additions: number;
+  deletions: number;
+}
+
+export function synthesizeDiffNodes(caseId: string, files: DiffFileEntry[]): SpineNode[] {
+  const STATUS_ICON: Record<string, string> = { added: '+', removed: '−', modified: '~', renamed: '→' };
+  return files.map(f => {
+    const fileName = f.path.split('/').pop() ?? f.path;
+    return {
+      key: `diff-${f.path}`,
+      label: `${STATUS_ICON[f.status] ?? '~'} ${fileName}`,
+      icon: '◇',
+      status: 'completed' as const,
+      timestamp: '',
+      nodeType: 'diff' as const,
+      nodeData: { caseId, filePath: f.path, status: f.status, additions: f.additions, deletions: f.deletions },
     };
   });
 }

@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import { synthesizeSpineNodes, type SpineNode } from './spine-node-strategy.js';
+import { synthesizeSpineNodes, synthesizeDiffNodes, type SpineNode } from './spine-node-strategy.js';
 import type { UnifiedPrRow } from './pr-cases-workbench.js';
 
 export function shouldExpand(row: { stage: string; status: string }): boolean {
@@ -124,6 +124,15 @@ export class ReviewSpine extends LitElement {
       if (res.ok) {
         const detail = await res.json();
         const nodes = synthesizeSpineNodes(detail.timeline ?? []);
+        try {
+          const diffRes = await fetch(`/api/devtown/reviews/${caseId}/diff`);
+          if (diffRes.ok) {
+            const files = await diffRes.json();
+            if (files.length > 0) {
+              nodes.push(...synthesizeDiffNodes(caseId, files));
+            }
+          }
+        } catch { /* file list unavailable */ }
         this._caseEvents.set(caseId, { nodes, loading: false });
       } else {
         this._caseEvents.set(caseId, { nodes: [], loading: false });

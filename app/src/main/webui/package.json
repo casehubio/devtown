@@ -36,6 +36,7 @@
     "@casehubio/pages-diagram-core": "file:.casehub-packages/packages/pages-diagram-core",
     "@casehubio/pages-diagram-palette": "file:.casehub-packages/packages/pages-diagram-palette",
     "@casehubio/pages-document": "file:.casehub-packages/packages/pages-document",
+    "@casehubio/pages-document-diff": "file:.casehub-packages/packages/pages-document-diff",
     "@casehubio/pages-editor-core": "file:.casehub-packages/packages/pages-editor-core",
     "@casehubio/pages-filter-bar": "file:.casehub-packages/packages/pages-filter-bar",
     "@casehubio/pages-iframe-api": "file:.casehub-packages/packages/pages-iframe-api",

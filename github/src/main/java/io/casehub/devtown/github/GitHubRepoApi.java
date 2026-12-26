@@ -31,4 +31,13 @@ public interface GitHubRepoApi {
                                                 @PathParam("repo") String repo,
                                                 @QueryParam("per_page") int perPage,
                                                 @QueryParam("anon") String anon);
+
+    @GET
+    @Path("/{owner}/{repo}/contents/{path: .+}")
+    default Map<String, Object> getFileContent(@PathParam("owner") String owner,
+                                               @PathParam("repo") String repo,
+                                               @PathParam("path") String path,
+                                               @QueryParam("ref") String ref) {
+        throw new UnsupportedOperationException("getFileContent");
+    }
 }

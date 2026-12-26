@@ -6,6 +6,7 @@ import { fromRows } from '@casehubio/pages-data/dist/dataset/conversion.js';
 import type { TableColumnConfig } from '@casehubio/pages-table';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import '@casehubio/pages-table';
+import '@casehubio/mosaic-kpi-metric-row';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -104,16 +105,7 @@ export class OperationsWorkbench extends LitElement {
     :host { display: block; height: 100%; font-family: var(--pages-font-family, system-ui); overflow: auto; padding: 16px; }
     h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
     h3:first-child { margin-top: 0; }
-    .vitals {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
-    }
-    .vital {
-      background: var(--pages-neutral-2, #f5f5f5); border-radius: 6px;
-      padding: 10px 12px; text-align: center; cursor: pointer;
-    }
-    .vital:hover { background: var(--pages-neutral-3, #e5e5e5); }
-    .vital-value { font-size: 24px; font-weight: 700; }
-    .vital-label { font-size: 11px; color: var(--pages-neutral-7, #525252); text-transform: uppercase; }
+    agency-kpi-metric-row { margin-bottom: 16px; }
   `;
 
   override connectedCallback(): void {
@@ -198,12 +190,16 @@ export class OperationsWorkbench extends LitElement {
 
   override render() {
     return html`
-      <div class="vitals">
-        ${this._renderVital(this._health.activeCases, 'Active Cases')}
-        ${this._renderVital(this._health.fleetSize, 'Fleet Size')}
-        ${this._renderVital(this._health.openCommitments, 'Commitments')}
-        ${this._renderVital(this._health.pendingWorkItems, 'Work Items')}
-      </div>
+      <agency-kpi-metric-row
+        .metrics=${[
+          { key: 'active-cases', value: this._health.activeCases, label: 'Active Cases' },
+          { key: 'fleet-size', value: this._health.fleetSize, label: 'Fleet Size' },
+          { key: 'commitments', value: this._health.openCommitments, label: 'Commitments' },
+          { key: 'work-items', value: this._health.pendingWorkItems, label: 'Work Items' },
+        ]}
+        columns=${4}
+        density="comfortable"
+      ></agency-kpi-metric-row>
 
       ${this._problems.length > 0 ? html`
         <h3>Problems</h3>
@@ -225,12 +221,5 @@ export class OperationsWorkbench extends LitElement {
     `;
   }
 
-  private _renderVital(value: number, label: string) {
-    return html`
-      <div class="vital">
-        <div class="vital-value">${value}</div>
-        <div class="vital-label">${label}</div>
-      </div>
-    `;
-  }
+
 }

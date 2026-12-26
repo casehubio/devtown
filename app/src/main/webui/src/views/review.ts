@@ -3,6 +3,7 @@ import type { SiteOptions } from "@casehubio/pages-runtime";
 import { loadSite } from "@casehubio/pages-runtime";
 import { reviewersView } from "./reviewers";
 import { createDatasets } from "../datasets";
+import "../components/settings-connections.js";
 
 export async function mountReviewDashboard(
   container: HTMLElement,
@@ -24,6 +25,7 @@ export async function mountReviewDashboard(
       ["Trust", hostPanel("trust-workbench-view", { endpoint: "/api/devtown" })],
       ["Compliance", hostPanel("compliance-workbench", { endpoint: "/api/devtown/compliance" })],
       ["System", hostPanel("system-workbench", { endpoint: "/api/devtown/governance" })],
+      ["Settings", hostPanel("settings-connections", {})],
     ),
     { settings: { mode: prefersDark ? "dark" : "light" }, datasets: createDatasets(prefs) },
   );

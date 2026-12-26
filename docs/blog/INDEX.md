@@ -3,3 +3,4 @@
 | File | Date | Title |
 |------|------|-------|
 | [2026-12-25-mdp02-skip-the-llm.md](2026-12-25-mdp02-skip-the-llm.md) | 2026-12-25 | Reflex dispatch skips the LLM for recognised PR review commands — plus approval gates, routing explanations, CBR upgrade, and feedback loop |
+| [2026-12-26-mdp01-the-spec-the-codebase-disagrees-with.md](2026-12-26-mdp01-the-spec-the-codebase-disagrees-with.md) | 2026-12-26 | Design session for Review Intelligence UI — adversarial review catches 26 spec-vs-codebase divergences |

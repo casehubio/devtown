@@ -160,6 +160,20 @@
       <groupId>io.casehub</groupId>
       <artifactId>casehub-platform-oidc</artifactId>
     </dependency>
+    <!-- OAuth social — core service layer + JPA token store (devtown#303).
+         Devtown does NOT use the full casehub-platform-authn wiring module — it brings
+         too many unrelated beans (provisioning, webauthn). Instead, DevtownOAuthBeans
+         produces only ServiceConnectionProviderCore. -->
+    <dependency>
+      <groupId>io.casehub</groupId>
+      <artifactId>casehub-platform-authn-social-core</artifactId>
+      <version>${casehub.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.casehub</groupId>
+      <artifactId>casehub-platform-authn-social-jpa</artifactId>
+      <version>${casehub.version}</version>
+    </dependency>
     <dependency>
       <groupId>io.casehub</groupId>
       <artifactId>casehub-pages-push-runtime</artifactId>

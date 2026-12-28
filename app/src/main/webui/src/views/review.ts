@@ -28,6 +28,7 @@ export async function mountReviewDashboard(
       ["Notifications", hostPanel("notification-inbox", { endpoint: "/api/notifications" })],
       ["Timeline", hostPanel("narrative-timeline", { endpoint: "/api/devtown/reviews" })],
       ["Similar PRs", hostPanel("similarity-panel", { endpoint: "/api/devtown/reviews" })],
+      ["Channels", hostPanel("channel-activity", { endpoint: "/api/devtown/channels" })],
       ["Settings", hostPanel("settings-connections", {})],
     ),
     { settings: { mode: prefersDark ? "dark" : "light" }, datasets: createDatasets(prefs) },

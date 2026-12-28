@@ -13,6 +13,8 @@ import "./components/trust-workbench-view";
 import "./components/precedent-detail";
 import "./components/signal-renderer";
 import "./components/notification-renderer";
+import "./components/pr-context-sidebar";
+import "./components/pr-message-badge";
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
@@ -27,6 +29,7 @@ registerPanel("trust-workbench-view", "devtown-trust-workbench-view");
 registerPanel("similarity-panel", "agency-similarity-panel");
 registerPanel("narrative-timeline", "agency-narrative-timeline");
 registerPanel("notification-inbox", "agency-notification-inbox");
+registerPanel("channel-activity", "agency-channel-activity");
 
 interface UserInfo {
   actorId: string;

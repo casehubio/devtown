@@ -380,7 +380,7 @@
             </path>
           </annotationProcessorPaths>
           <compilerArgs>
-            <arg>-AdomainFilter=devtown/governance,devtown/reviews,devtown/trust,devtown/compliance</arg>
+            <arg>-AdomainFilter=devtown/governance,devtown/reviews,devtown/trust,devtown/compliance,devtown/channels</arg>
             <arg>-AgenerateGraphQL=false</arg>
           </compilerArgs>
         </configuration>

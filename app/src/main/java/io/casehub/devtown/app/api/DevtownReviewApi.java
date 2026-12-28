@@ -78,7 +78,7 @@ public class DevtownReviewApi {
 
     @PlatformQuery("Find similar cases by CBR")
     @RestPath("/{caseId}/similar-cases")
-    public java.util.List<io.casehub.devtown.domain.cbr.Precedent> similarCases(@PathParam UUID caseId) {
+    public java.util.List<io.casehub.devtown.app.api.dto.PrecedentDto> similarCases(@PathParam UUID caseId) {
         GovernanceQueryService.ReviewDetail detail;
         try {
             detail = queryService.reviewDetail(caseId);
@@ -90,7 +90,9 @@ public class DevtownReviewApi {
                 pr.repo(), pr.prNumber(), pr.contributor(),
                 pr.linesChanged(), pr.changedPaths() != null ? pr.changedPaths() : java.util.List.of()
                                                                        );
-        return cbrService.findSimilar(vector, pr.repo(), "default");
+        return cbrService.findSimilar(vector, pr.repo(), "default").stream()
+                .map(io.casehub.devtown.app.api.dto.PrecedentDto::from)
+                .toList();
     }
 
 

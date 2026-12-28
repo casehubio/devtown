@@ -10,6 +10,7 @@ import "./components/intelligence-pane";
 import "./components/merge-queue-workbench";
 import "./components/compliance-workbench";
 import "./components/trust-workbench-view";
+import "./components/precedent-detail";
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
@@ -21,6 +22,7 @@ registerPanel("operations-workbench", "devtown-operations-workbench");
 registerPanel("merge-queue-workbench", "devtown-merge-queue-workbench");
 registerPanel("compliance-workbench", "devtown-compliance-workbench");
 registerPanel("trust-workbench-view", "devtown-trust-workbench-view");
+registerPanel("similarity-panel", "agency-similarity-panel");
 
 interface UserInfo {
   actorId: string;

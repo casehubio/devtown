@@ -11,6 +11,7 @@ import "./components/merge-queue-workbench";
 import "./components/compliance-workbench";
 import "./components/trust-workbench-view";
 import "./components/precedent-detail";
+import "./components/signal-renderer";
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
@@ -23,6 +24,7 @@ registerPanel("merge-queue-workbench", "devtown-merge-queue-workbench");
 registerPanel("compliance-workbench", "devtown-compliance-workbench");
 registerPanel("trust-workbench-view", "devtown-trust-workbench-view");
 registerPanel("similarity-panel", "agency-similarity-panel");
+registerPanel("narrative-timeline", "agency-narrative-timeline");
 
 interface UserInfo {
   actorId: string;

@@ -25,6 +25,7 @@ export async function mountReviewDashboard(
       ["Trust", hostPanel("trust-workbench-view", { endpoint: "/api/devtown" })],
       ["Compliance", hostPanel("compliance-workbench", { endpoint: "/api/devtown/compliance" })],
       ["System", hostPanel("system-workbench", { endpoint: "/api/devtown/governance" })],
+      ["Timeline", hostPanel("narrative-timeline", { endpoint: "/api/devtown/reviews" })],
       ["Similar PRs", hostPanel("similarity-panel", { endpoint: "/api/devtown/reviews" })],
       ["Settings", hostPanel("settings-connections", {})],
     ),

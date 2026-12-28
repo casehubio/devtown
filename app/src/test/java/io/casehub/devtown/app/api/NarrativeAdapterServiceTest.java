@@ -97,7 +97,10 @@ class NarrativeAdapterServiceTest {
     void stepOutcomeMapsToSignalDigest() {
         var signal = new StepOutcome("case-1", "assign-reviewer", NOW, "COMPLETED", null, null, Duration.ofSeconds(5));
         var result = adapter.adapt("case-1", List.of(signal), "");
-        var digest = result.steps().getFirst().signals().getFirst();
+        var step = result.steps().stream()
+                .filter(s -> s.stepName().equals("assign-reviewer"))
+                .findFirst().orElseThrow();
+        var digest = step.signals().getFirst();
         assertEquals("STEP_OUTCOME", digest.type());
         assertTrue(digest.keyFacts().stream().anyMatch(f -> f.contains("assign-reviewer")));
         assertEquals(1.0, digest.confidence(), 0.001);
@@ -138,6 +141,21 @@ class NarrativeAdapterServiceTest {
         var digest = result.steps().getFirst().signals().getFirst();
         assertEquals("CBR", digest.type());
         assertEquals(0.0, digest.confidence(), 0.001);
+    }
+
+    @Test
+    void signalsWithDifferentStepNamesGroupIntoSeparateSteps() {
+        List<DecisionSignal> signals = List.of(
+                new RoutingDecision("case-1", "assign-reviewer", NOW, "bot-1", "cbr", 0.8, List.of("bot-1"), null),
+                new TrustAssessment("case-1", "assign-reviewer", NOW, "bot-1", 0.9, 0.5, true),
+                new StepOutcome("case-1", "deliberation", NOW, "COMPLETED", null, null, Duration.ofSeconds(5))
+        );
+        var result = adapter.adapt("case-1", signals, "");
+        assertEquals(2, result.steps().size());
+        assertEquals("assign-reviewer", result.steps().get(0).stepName());
+        assertEquals(2, result.steps().get(0).signals().size());
+        assertEquals("deliberation", result.steps().get(1).stepName());
+        assertEquals(1, result.steps().get(1).signals().size());
     }
 
     @Test

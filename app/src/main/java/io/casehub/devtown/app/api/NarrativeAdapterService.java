@@ -13,21 +13,25 @@ import io.casehub.devtown.app.api.dto.NarrativeState.SignalDigest;
 import io.casehub.devtown.app.api.dto.NarrativeState.StepDecisionSummary;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class NarrativeAdapterService {
 
     public NarrativeState adapt(String caseId, List<DecisionSignal> signals, String textSummary) {
-        List<SignalDigest> digests = signals.stream()
-                .map(this::toDigest)
-                .toList();
-
-        List<StepDecisionSummary> steps = digests.isEmpty()
+        List<StepDecisionSummary> steps = signals.isEmpty()
                 ? List.of()
-                : List.of(new StepDecisionSummary(caseId, "review", digests));
+                : signals.stream()
+                        .collect(Collectors.groupingBy(DecisionSignal::stepName, LinkedHashMap::new, Collectors.toList()))
+                        .entrySet().stream()
+                        .map(e -> new StepDecisionSummary(caseId, e.getKey(),
+                                e.getValue().stream().map(this::toDigest).toList()))
+                        .toList();
 
-        double avgConfidence = digests.stream()
+        double avgConfidence = steps.stream()
+                .flatMap(s -> s.signals().stream())
                 .mapToDouble(SignalDigest::confidence)
                 .average()
                 .orElse(0.0);

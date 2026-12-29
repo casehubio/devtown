@@ -1,6 +1,6 @@
 package io.casehub.devtown.review.notification;
 
-import io.casehub.qhorus.api.subscription.SubscribableEvent;
+import io.casehub.platform.api.subscription.SubscribableEvent;
 
 public record ReviewAssignedEvent(
     String workItemId,

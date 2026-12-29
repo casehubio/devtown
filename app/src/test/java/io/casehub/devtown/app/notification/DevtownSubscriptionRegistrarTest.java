@@ -1,7 +1,7 @@
 package io.casehub.devtown.app.notification;
 
-import io.casehub.platform.api.notification.NotificationSeverity;
-import io.casehub.platform.api.subscription.*;
+import io.casehub.qhorus.api.notification.NotificationSeverity;
+import io.casehub.qhorus.api.subscription.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

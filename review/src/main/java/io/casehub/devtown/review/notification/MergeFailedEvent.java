@@ -1,6 +1,6 @@
 package io.casehub.devtown.review.notification;
 
-import io.casehub.platform.api.subscription.SubscribableEvent;
+import io.casehub.qhorus.api.subscription.SubscribableEvent;
 
 public record MergeFailedEvent(
     String prNumber,

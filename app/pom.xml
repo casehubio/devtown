@@ -249,16 +249,16 @@
     </dependency>
     <dependency>
       <groupId>io.casehub</groupId>
-      <artifactId>casehub-platform-subscriptions-inmem</artifactId>
+      <artifactId>casehub-qhorus-subscriptions-inmem</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>io.casehub</groupId>
-      <artifactId>casehub-platform-notifications-core</artifactId>
+      <artifactId>casehub-qhorus-notifications-core</artifactId>
     </dependency>
     <dependency>
       <groupId>io.casehub</groupId>
-      <artifactId>casehub-platform-notifications-inmem</artifactId>
+      <artifactId>casehub-qhorus-notifications-inmem</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

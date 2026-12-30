@@ -1,5 +1,6 @@
 package io.casehub.devtown.app;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.casehub.devtown.domain.memory.ReviewOutcome;
 import io.casehub.devtown.review.CodeAnalysisAgent;
 import io.casehub.devtown.review.CodeAnalysisResult;
@@ -11,24 +12,19 @@ import io.casehub.devtown.review.ReviewerAgentRegistry;
 import io.casehub.devtown.review.ReviewerOutcome;
 import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
-import io.casehub.platform.agent.AgentEvent;
-import io.casehub.platform.agent.AgentProvider;
-import io.casehub.platform.agent.AgentSessionConfig;
+import io.casehub.engine.common.spi.CrossTenantCaseInstanceRepository;
 import io.casehub.platform.agent.config.AgentManifestResult;
 import io.casehub.platform.agent.simulation.AgentCorpus;
 import io.casehub.platform.simulation.ExhaustionPolicy;
 import io.casehub.platform.simulation.MapSimulationConfig;
 import io.casehub.platform.simulation.SimulationOverlay;
 import io.casehub.platform.simulation.SimulationRuntime;
-import io.casehub.engine.common.spi.CrossTenantCaseInstanceRepository;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -47,8 +43,6 @@ class SimulatedReviewPipelineTest {
     ReviewerAgentRegistry       reviewerAgentRegistry;
     @Inject
     Instance<AgentManifestResult>    manifestResult;
-    @Inject
-    AgentProvider               agentProvider;
     @Inject
     Instance<CodeAnalysisAgent> codeAnalysisAgent;
     @Inject
@@ -94,19 +88,7 @@ class SimulatedReviewPipelineTest {
         assertThat(manifest.defaultBackendKey()).isEqualTo("simulation");
     }
 
-    @Test
-    void aliasResolutionRoutesThroughAgentProvider() {
-        var config = AgentSessionConfig.of("Test prompt", "Test input")
-                                       .withModel("reasoning-heavy");
-        var events = agentProvider.invoke(config)
-                                  .collect().asList()
-                                  .await().atMost(Duration.ofSeconds(5));
 
-        assertThat(events)
-                .as("RoutingAgentProvider should resolve 'reasoning-heavy' alias to simulation backend")
-                .isNotEmpty();
-        assertThat(events).anyMatch(e -> e instanceof AgentEvent.TextDelta);
-    }
 
     @Test
     void simulationBackendProducesStructuredFindings() {

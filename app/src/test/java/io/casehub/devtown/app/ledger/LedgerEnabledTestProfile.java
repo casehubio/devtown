@@ -40,7 +40,11 @@ public class LedgerEnabledTestProfile implements QuarkusTestProfile {
                           + "io.casehub.engine.runtime.engine.recovery.WorkerRecoveryCoordinator,"
                           + "io.casehub.engine.runtime.engine.recovery.WorkerRecoveryHealthCheck,"
                           + "io.casehub.work.runtime.preferences.WorkPreferenceRegistrar,"
-                          + "io.casehub.devtown.app.InMemoryLedgerEntryRepository")
+                          + "io.casehub.devtown.app.InMemoryLedgerEntryRepository,"
+                          + "io.casehub.platform.agent.NoOpChatModel,"
+                          + "io.casehub.platform.agent.NoOpBackendInstanceRegistry,"
+                          + "io.casehub.work.runtime.event.WorkItemSubscriptionBridge,"
+                          + "io.casehub.work.engine.EngineAdapterBeans")
                             );
     }
 }

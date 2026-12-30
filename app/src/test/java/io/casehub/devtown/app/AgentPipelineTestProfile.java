@@ -20,9 +20,14 @@ public class AgentPipelineTestProfile implements QuarkusTestProfile {
                           + "io.casehub.eidos.runtime.health.DefaultCapabilityHealth,"
                           + "io.casehub.testing.TestCaseInstanceRepository,"
                           + "io.casehub.work.runtime.service.JpaWorkloadProvider,"
+                          + "io.casehub.work.runtime.service.DeclarativeSlaBreachPolicy,"
+                          + "io.casehub.work.runtime.service.TenantScopedPrincipal,"
+                          + "io.casehub.work.runtime.preferences.WorkPreferenceRegistrar,"
+                          + "io.casehub.work.runtime.event.WorkItemSubscriptionBridge,"
+                          + "io.casehub.work.engine.EngineAdapterBeans,"
                           + "io.casehub.engine.actorstate.ActorStateResource,"
                           + "io.casehub.engine.actorstate.ReactiveActorStateResource,"
-                          + "io.casehub.work.runtime.service.DeclarativeSlaBreachPolicy,"
+
                           + "io.casehub.persistence.jpa.JpaPlanModelStore,"
                           + "io.casehub.qhorus.runtime.ledger.QhorusLedgerEntryRepository,"
                           + "io.casehub.qhorus.runtime.message.RoutingBridge,"
@@ -33,16 +38,20 @@ public class AgentPipelineTestProfile implements QuarkusTestProfile {
                           + "io.casehub.connectors.whatsapp.WhatsAppConnector,"
                           + "io.casehub.connectors.signal.cli.SignalClient,"
                           + "io.casehub.engine.runtime.callback.CallbackActionRiskClassifier,"
-                          + "io.casehub.work.runtime.service.TenantScopedPrincipal,"
+
                           + "io.casehub.qhorus.runtime.identity.QhorusInboundCurrentPrincipal,"
                           + "io.casehub.qhorus.runtime.ledger.QhorusLedgerMerkleFrontierRepository,"
                           + "io.casehub.engine.runtime.engine.recovery.WorkerRecoveryCoordinator,"
                           + "io.casehub.engine.runtime.engine.recovery.WorkerRecoveryHealthCheck,"
-                          + "io.casehub.work.runtime.preferences.WorkPreferenceRegistrar,"
+
                           + "io.casehub.devtown.app.spi.GitHubSecurityAugmentor,"
                           + "io.casehub.devtown.app.spi.GitHubGroupMembershipProvider,"
                           + "io.casehub.devtown.github.GitHubPrDiffClient,"
-                          + "io.casehub.devtown.app.routing.DevtownTrustRoutingPolicyProvider"),
+                          + "io.casehub.devtown.app.routing.DevtownTrustRoutingPolicyProvider,"
+
+                          + "io.casehub.platform.agent.gemini.**,"
+                          + "io.casehub.platform.agent.NoOpChatModel,"
+                          + "io.casehub.platform.agent.NoOpBackendInstanceRegistry"),
 
                 // Index eidos modules for CDI discovery
                 Map.entry("quarkus.index-dependency.eidos.group-id", "io.casehub"),
